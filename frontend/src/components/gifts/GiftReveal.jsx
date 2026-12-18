@@ -23,11 +23,14 @@ export default function GiftReveal({
   // 3-2-1 Countdown
   useEffect(() => {
     if (stage !== "countdown") return;
-    if (count === 0) {
-      setStage("scratch");
-      return;
-    }
-    const timer = setTimeout(() => setCount((c) => c - 1), 800);
+    const timer = setTimeout(() => {
+      if (count <= 1) {
+        setCount(0);
+        setStage("scratch");
+      } else {
+        setCount((c) => c - 1);
+      }
+    }, 800);
     return () => clearTimeout(timer);
   }, [stage, count]);
 

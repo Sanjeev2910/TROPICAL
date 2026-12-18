@@ -1,9 +1,8 @@
 import { useState } from "react";
 import GiftReveal from "../components/gifts/GiftReveal";
+import GiftTracker from "../components/gifts/GiftTracker";
 import AnonymousChat from "../components/chat/AnonymousChat";
 import { getGiftIdeas } from "../utils/santaLogic";
-
-const GIFT_STEPS = ["Deciding", "Bought", "Wrapped", "Delivered"];
 
 export default function MySecretSanta({
   currentUser,
@@ -12,6 +11,8 @@ export default function MySecretSanta({
   members = [],
   pairings,
   onGoToGroups,
+  onAskAIForMatch,
+  onGiftStatusChange,
 }) {
   const [verifiedName, setVerifiedName] = useState(currentUser?.name || "");
   const [revealed, setRevealed] = useState(false);
@@ -20,9 +21,6 @@ export default function MySecretSanta({
   const [auditOpen, setAuditOpen] = useState(false);
   const [auditTarget, setAuditTarget] = useState(currentUser?.name || "");
   const [auditLogs, setAuditLogs] = useState([]);
-
-  // Gift Status Tracker
-  const [giftStep, setGiftStep] = useState(0);
 
   // Surprise Message
   const [surpriseMsg, setSurpriseMsg] = useState("");
@@ -200,7 +198,20 @@ export default function MySecretSanta({
 
           {/* Suggested Gifts */}
           <div className="emerald-card">
-            <h2 className="gold-title">✨ Suggested Gifts Under {currSymbol}{group?.budget || 500}</h2>
+            <div className="card-head-row" style={{ flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+              <h2 className="gold-title" style={{ marginBottom: 0 }}>
+                ✨ Suggested Gifts Under {currSymbol}{group?.budget || 500}
+              </h2>
+              {onAskAIForMatch && (
+                <button
+                  type="button"
+                  className="btn btn-gold btn-sm"
+                  onClick={() => onAskAIForMatch(receiverObj)}
+                >
+                  🤖 Ask AI Agent for {receiverName} →
+                </button>
+              )}
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
               {suggestions.map((item) => (
                 <div className="idea-card" key={item.title} style={{ flexDirection: "column", alignItems: "flex-start" }}>
@@ -224,18 +235,11 @@ export default function MySecretSanta({
           {/* Gift Status Tracker */}
           <div className="emerald-card">
             <h2 className="gold-title">📦 Gift Status Tracker</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px", marginTop: "10px" }}>
-              {GIFT_STEPS.map((label, idx) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`pill-toggle ${idx <= giftStep ? "active" : ""}`}
-                  onClick={() => setGiftStep(idx)}
-                >
-                  {idx < giftStep ? "✅ " : idx === giftStep ? "🎁 " : ""}{label}
-                </button>
-              ))}
-            </div>
+            <GiftTracker
+              groupId={group?.group_id || "local"}
+              santaName={effectiveSanta}
+              onStatusChange={(step) => onGiftStatusChange?.(step, receiverName)}
+            />
           </div>
 
           {/* Send a Surprise Message */}
@@ -260,7 +264,7 @@ export default function MySecretSanta({
           </div>
 
           {/* Anonymous Chat */}
-          <AnonymousChat />
+          <AnonymousChat groupId={group?.group_id || "local"} />
         </>
       )}
 

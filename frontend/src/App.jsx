@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
+import { api, isApiConfigured } from "./services/api";
+import { getCurrentUser, signInLocal } from "./services/auth";
+import { formatNotification } from "./services/notifications";
 import { solvePairing } from "./utils/santaLogic";
 import LandingPage from "./pages/LandingPage";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import CreateGroup from "./pages/CreateGroup";
 import GroupDetail from "./pages/GroupDetail";
@@ -58,27 +63,45 @@ export default function App() {
   })();
 
   const [page, setPage] = useState("overview"); // home | overview | groups | create | wishlist | santa | ai | chat | notifications | settings
-  const [user, setUser] = useState(saved?.user || { name: "Himanshu", email: "host@college.edu" });
+  const [user, setUser] = useState(
+    saved?.user || getCurrentUser() || { name: "Himanshu", email: "host@college.edu" }
+  );
   const [group, setGroup] = useState(saved?.group || INITIAL_GROUP);
   const [members, setMembers] = useState(saved?.members || INITIAL_MEMBERS);
   const [pairings, setPairings] = useState(saved?.pairings || null);
+  const [notifications, setNotifications] = useState(
+    Array.isArray(saved?.notifications) ? saved.notifications : INITIAL_NOTIFICATIONS
+  );
+  const [unreadMessages, setUnreadMessages] = useState(
+    typeof saved?.unreadMessages === "number" ? saved.unreadMessages : 1
+  );
   const [toast, setToast] = useState("");
+  const [aiAutoPrompt, setAiAutoPrompt] = useState("");
 
-  // Auth Modal
+  // Auth Modal ("login" | "register")
   const [showAuth, setShowAuth] = useState(false);
-  const [authName, setAuthName] = useState(user.name);
-  const [authEmail, setAuthEmail] = useState(user.email);
+  const [authMode, setAuthMode] = useState("login");
 
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ user, group, members, pairings })
+      JSON.stringify({ user, group, members, pairings, notifications, unreadMessages })
     );
-  }, [user, group, members, pairings]);
+  }, [user, group, members, pairings, notifications, unreadMessages]);
 
-  const notify = (msg) => {
+  const navigateTo = (id) => {
+    setPage(id);
+    if (id === "chat") {
+      setUnreadMessages(0);
+    }
+  };
+
+  const notify = (msg, recordActivity = false) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2400);
+    if (recordActivity) {
+      setNotifications((prev) => [formatNotification(msg), ...prev].slice(0, 25));
+    }
   };
 
   const currentMember =
@@ -88,12 +111,79 @@ export default function App() {
   const myMatchName = pairings ? pairings[currentMember?.name] : null;
   const myMatchMember = members.find((m) => m.name === myMatchName) || members[0];
 
-  const handleCreateGroup = (newGroup) => {
-    setGroup(newGroup);
+  const handleCreateGroup = async (newGroup) => {
+    let created = newGroup;
+    if (isApiConfigured) {
+      try {
+        const res = await api.createGroup({
+          group_name: newGroup.name,
+          visibility: newGroup.visibility,
+          budget_inr: newGroup.budget,
+          exchange_date: newGroup.exchangeDate,
+          admin_name: user.name,
+          interests: currentMember?.interests || [],
+        });
+        created = {
+          ...newGroup,
+          group_id: res.group_id,
+          inviteCode: res.invite_code,
+        };
+      } catch (err) {
+        notify(`Saved locally (${err.message})`);
+      }
+    }
+    setGroup(created);
     setPairings(null);
     setPage("groups");
-    notify(`Group "${newGroup.name}" created (${newGroup.visibility})!`);
+    notify(`Group "${created.name}" created (${created.visibility})!`, true);
   };
+
+  const handleJoinGroup = async (inviteCode) => {
+    if (isApiConfigured) {
+      try {
+        const res = await api.joinGroup({
+          invite_code: inviteCode,
+          name: user.name,
+          interests: currentMember?.interests || [],
+        });
+        setGroup((prev) => ({
+          ...prev,
+          group_id: res.group_id,
+          name: res.group_name || prev.name,
+          budget: res.budget_inr || prev.budget,
+          exchangeDate: res.exchange_date || prev.exchangeDate,
+          inviteCode: res.invite_code || inviteCode,
+        }));
+        setPairings(null);
+        setPage("groups");
+        notify(res.message || `Joined group ${inviteCode}!`, true);
+        return;
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+    }
+
+    if (inviteCode === (group.inviteCode || "SNOW26").toUpperCase()) {
+      setPage("groups");
+      notify(`Opened ${group.name} (${inviteCode})!`, true);
+    } else {
+      notify(`Invite code "${inviteCode}" not found in local mode.`);
+    }
+  };
+
+  // Auto-handle /?join=CODE invite links
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("join")?.trim().toUpperCase();
+    if (!code) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    const timer = setTimeout(() => {
+      handleJoinGroup(code);
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleToggleCoAdmin = (memberName) => {
     if (!canManageRoles) return notify("Only Admin or Co-Admin can manage roles.");
@@ -101,7 +191,7 @@ export default function App() {
       prev.map((m) => {
         if (m.name !== memberName || m.role === "ADMIN") return m;
         const nextRole = m.role === "CO_ADMIN" ? "MEMBER" : "CO_ADMIN";
-        notify(`${memberName} is now ${nextRole === "CO_ADMIN" ? "Co-Admin ⭐" : "Member"}`);
+        notify(`${memberName} is now ${nextRole === "CO_ADMIN" ? "Co-Admin ⭐" : "Member"}`, true);
         return { ...m, role: nextRole };
       })
     );
@@ -117,13 +207,13 @@ export default function App() {
       { name, role: "MEMBER", interests: ["Tech"], note, exclude: "", wishlist: null },
     ]);
     setPairings(null);
-    notify(`${name} added to ${group.name}!`);
+    notify(`${name} added to ${group.name}!`, true);
   };
 
   const handleRemoveMember = (name) => {
     setMembers(members.filter((m) => m.name !== name));
     setPairings(null);
-    notify(`${name} removed.`);
+    notify(`${name} removed.`, true);
   };
 
   const handleUpdateExclusion = (giver, blocked) => {
@@ -131,20 +221,45 @@ export default function App() {
       prev.map((m) => (m.name === giver ? { ...m, exclude: blocked } : m))
     );
     setPairings(null);
-    notify(`Excluded: ${giver} ✕ ${blocked}`);
+    notify(`Excluded: ${giver} ✕ ${blocked}`, true);
   };
 
-  const handleDraw = () => {
+  const handleDraw = async () => {
+    if (isApiConfigured) {
+      try {
+        await api.runDraw(group.group_id);
+        const match = await api.getMyMatch(group.group_id);
+        setPairings({ [currentMember?.name || user.name]: match.receiver_name });
+        notify("Secret Santa draw completed!", true);
+        return;
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+    }
+
     const res = solvePairing(members);
     if (!res) {
       notify("Need at least 3 members and compatible exclusions.");
       return;
     }
     setPairings(res);
-    notify("Secret Santa draw completed!");
+    notify("Secret Santa draw completed!", true);
   };
 
-  const handleSaveWishlist = (wishlist) => {
+  const handleSaveWishlist = async (wishlist) => {
+    if (isApiConfigured) {
+      try {
+        await api.saveWishlist(group.group_id, {
+          wishlist,
+          wishlist_note: wishlist.likes || "",
+          interests: currentMember?.interests || [],
+        });
+      } catch (err) {
+        notify(`Saved locally (${err.message})`);
+      }
+    }
+
     setMembers((prev) =>
       prev.map((m) =>
         m.name === currentMember?.name
@@ -152,17 +267,41 @@ export default function App() {
           : m
       )
     );
-    notify("Advanced wishlist saved!");
+    notify("Advanced wishlist saved!", true);
   };
 
-  const handleAuthSave = (e) => {
-    e.preventDefault();
-    const nextName = authName.trim();
-    const nextEmail = authEmail.trim();
-    if (!nextName || !nextEmail) return;
-    setUser({ name: nextName, email: nextEmail });
+  const handleAskAIForMatch = (receiver) => {
+    const hints = [
+      ...(receiver?.interests || []),
+      receiver?.wishlist?.likes || receiver?.note || "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const prompt = `gift for friend who likes ${hints || "fun festive surprises"} under ${group.budget || 500}rs`;
+    setAiAutoPrompt(prompt);
+    navigateTo("ai");
+  };
+  const handleLogin = ({ name, email }) => {
+    const nextUser = signInLocal(name, email);
+    setUser(nextUser);
     setShowAuth(false);
-    notify(`Signed in as ${nextName}`);
+    notify(`Signed in as ${nextUser.name}`, true);
+  };
+
+  const handleRegister = ({ name, email }) => {
+    const nextUser = signInLocal(name, email);
+    setUser(nextUser);
+    setMembers((prev) => {
+      if (prev.some((m) => m.name.toLowerCase() === nextUser.name.toLowerCase())) {
+        return prev;
+      }
+      return [
+        ...prev,
+        { name: nextUser.name, role: "MEMBER", interests: [], note: "", exclude: "", wishlist: null },
+      ];
+    });
+    setShowAuth(false);
+    notify(`Account created for ${nextUser.name}!`, true);
   };
 
   return (
@@ -196,8 +335,9 @@ export default function App() {
           <div className="dash-shell">
             <Sidebar
               active={page}
-              onSelect={(id) => setPage(id)}
-              onGoHome={() => setPage("home")}
+              unreadCount={unreadMessages}
+              onSelect={navigateTo}
+              onGoHome={() => navigateTo("home")}
             />
 
             <div style={{ minWidth: 0 }}>
@@ -211,9 +351,13 @@ export default function App() {
                 <Dashboard
                   user={user}
                   group={group}
+                  members={members}
                   pairings={pairings}
-                  onNavigate={(id) => setPage(id)}
-                  onCreateGroup={() => setPage("create")}
+                  notifications={notifications}
+                  unreadCount={unreadMessages}
+                  onNavigate={navigateTo}
+                  onCreateGroup={() => navigateTo("create")}
+                  onJoinGroup={handleJoinGroup}
                 />
               )}
 
@@ -250,18 +394,40 @@ export default function App() {
                   group={group}
                   members={members}
                   pairings={pairings}
-                  onGoToGroups={() => setPage("groups")}
+                  onGoToGroups={() => navigateTo("groups")}
+                  onAskAIForMatch={handleAskAIForMatch}
+                  onGiftStatusChange={(step, receiverName) =>
+                    notify(`Gift status for ${receiverName}: ${step.icon} ${step.label}`, true)
+                  }
                 />
               )}
 
               {page === "ai" && (
-                <GiftAssistant matchMember={myMatchMember} budget={group.budget} />
+                <GiftAssistant
+                  matchMember={myMatchMember}
+                  budget={group.budget}
+                  autoPrompt={aiAutoPrompt}
+                  onAutoPromptUsed={() => setAiAutoPrompt("")}
+                />
               )}
 
-              {page === "chat" && <AnonymousChat />}
+              {page === "chat" && (
+                <AnonymousChat
+                  groupId={group.group_id}
+                  onMessageSent={(_, role) =>
+                    notify(`New anonymous message sent as ${role === "SANTA" ? "Santa" : "Receiver"}`, true)
+                  }
+                />
+              )}
 
               {page === "notifications" && (
-                <Notifications items={INITIAL_NOTIFICATIONS} />
+                <Notifications
+                  items={notifications}
+                  onClear={() => {
+                    setNotifications([]);
+                    notify("Notifications cleared");
+                  }}
+                />
               )}
 
               {page === "settings" && <Settings />}
@@ -273,22 +439,21 @@ export default function App() {
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h2 className="gold-title">🔐 Sign In / Switch User</h2>
-            <p className="panel-sub">Try switching between Admin (Himanshu) and Member (Aman).</p>
-            <form onSubmit={handleAuthSave}>
-              <label>Display Name</label>
-              <input value={authName} onChange={(e) => setAuthName(e.target.value)} />
-              <label>Email</label>
-              <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
-              <div style={{ display: "flex", gap: "8px" }}>
-                <button type="button" className="btn btn-ghost btn-full" onClick={() => setShowAuth(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-gold btn-full">
-                  Save
-                </button>
-              </div>
-            </form>
+            {authMode === "register" ? (
+              <Register
+                onRegister={handleRegister}
+                onSwitchToLogin={() => setAuthMode("login")}
+                onCancel={() => setShowAuth(false)}
+              />
+            ) : (
+              <Login
+                initialName={user.name}
+                initialEmail={user.email}
+                onLogin={handleLogin}
+                onSwitchToRegister={() => setAuthMode("register")}
+                onCancel={() => setShowAuth(false)}
+              />
+            )}
           </div>
         </div>
       )}

@@ -1,0 +1,21 @@
+# Build & cache artifacts
+backend/.aws-sam/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Frontend build / deps
+**/node_modules/
+**/dist/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+samconfig.toml
+
+# OS / editor
+.DS_Store
+Thumbs.db

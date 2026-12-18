@@ -2,8 +2,11 @@ import os
 import boto3
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "SecretSantaTable")
-dynamodb = boto3.resource("dynamodb")
+_dynamodb = None
 
 
 def get_table():
-    return dynamodb.Table(TABLE_NAME)
+    global _dynamodb
+    if _dynamodb is None:
+        _dynamodb = boto3.resource("dynamodb")
+    return _dynamodb.Table(TABLE_NAME)

@@ -4,12 +4,12 @@ const MENU_ITEMS = [
   { id: "wishlist", icon: "📝", label: "My Wishlist" },
   { id: "santa", icon: "🎁", label: "My Secret Santa" },
   { id: "ai", icon: "✨", label: "Gift Ideas" },
-  { id: "chat", icon: "💬", label: "Messages", badge: "3" },
+  { id: "chat", icon: "💬", label: "Messages" },
   { id: "notifications", icon: "🔔", label: "Notifications" },
   { id: "settings", icon: "⚙️", label: "Settings" },
 ];
 
-export default function Sidebar({ active, onSelect, onGoHome }) {
+export default function Sidebar({ active, unreadCount = 0, onSelect, onGoHome }) {
   return (
     <aside className="dash-sidebar">
       <div className="sidebar-brand" onClick={onGoHome}>
@@ -18,20 +18,23 @@ export default function Sidebar({ active, onSelect, onGoHome }) {
       </div>
 
       <div className="sidebar-menu">
-        {MENU_ITEMS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`sidebar-item ${active === item.id ? "active" : ""}`}
-            onClick={() => onSelect(item.id)}
-          >
-            <span className="sidebar-item-left">
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </span>
-            {item.badge && <span className="sidebar-badge">{item.badge}</span>}
-          </button>
-        ))}
+        {MENU_ITEMS.map((item) => {
+          const badge = item.id === "chat" && unreadCount > 0 ? String(unreadCount) : null;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`sidebar-item ${active === item.id ? "active" : ""}`}
+              onClick={() => onSelect(item.id)}
+            >
+              <span className="sidebar-item-left">
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
+              </span>
+              {badge && <span className="sidebar-badge">{badge}</span>}
+            </button>
+          );
+        })}
       </div>
 
       <div className="sidebar-foot">

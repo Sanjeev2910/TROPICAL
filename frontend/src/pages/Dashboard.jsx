@@ -1,43 +1,83 @@
+import { useState } from "react";
+import GroupCard from "../components/dashboard/GroupCard";
+
 export default function Dashboard({
   user,
   group,
+  members = [],
   pairings,
+  notifications = [],
+  unreadCount = 0,
   onNavigate,
   onCreateGroup,
+  onJoinGroup,
 }) {
+  const [inviteCode, setInviteCode] = useState("");
+
+  const wishlistCount = members.reduce(
+    (sum, m) =>
+      sum +
+      ((m.wishlist?.products?.length || 0) > 0
+        ? m.wishlist.products.length
+        : (m.note || "").trim().length > 0
+          ? 1
+          : 0),
+    0
+  );
+
   const stats = [
-    { value: "04", label: "Active Groups", icon: "🎄", target: "groups" },
-    { value: "02", label: "Upcoming Events", icon: "📅", target: "groups" },
-    { value: "08", label: "Wishlist Items", icon: "📝", target: "wishlist" },
-    { value: "03", label: "Unread Messages", icon: "💬", target: "chat" },
+    { value: String(group ? 1 : 0).padStart(2, "0"), label: "Active Groups", icon: "🎄", target: "groups" },
+    { value: String(members.length).padStart(2, "0"), label: "Participants", icon: "👥", target: "groups" },
+    { value: String(wishlistCount).padStart(2, "0"), label: "Wishlist Items", icon: "📝", target: "wishlist" },
+    { value: String(unreadCount).padStart(2, "0"), label: "Unread Messages", icon: "💬", target: "chat" },
   ];
 
-  const activeGroups = [
-    { name: group?.name || "Elf Squad", members: 4, budget: group?.budget || 500, date: group?.exchangeDate || "2026-12-24", status: pairings ? "DRAWN" : "OPEN" },
-    { name: "Hostel Wing B Swap", members: 8, budget: 400, date: "2026-12-25", status: "OPEN" },
-    { name: "CSE Coding Club", members: 12, budget: 600, date: "2026-12-27", status: "DRAWN" },
-  ];
+  const activeGroups = group
+    ? [
+        {
+          name: group.name || "Elf Squad",
+          memberCount: members.length,
+          budget: group.budget || 500,
+          inviteCode: group.inviteCode || "SNOW26",
+          date: group.exchangeDate || "2026-12-24",
+          status: pairings ? "DRAWN" : "OPEN",
+        },
+      ]
+    : [];
 
   const upcomingEvents = [
-    { title: "Elf Squad Gift Reveal", date: "Dec 24, 2026", desc: "Exchange gifts at 7:00 PM IST" },
-    { title: "Winter Hacks Final Showcase", date: "Dec 25, 2026", desc: "Holiday meetup & group photos" },
+    {
+      title: `${group?.name || "Secret Santa"} Gift Exchange`,
+      date: group?.exchangeDate || "2026-12-24",
+      desc: `${(group?.eventType || "IN_PERSON").replace("_", " ")} • Budget ₹${group?.budget || 500}`,
+    },
+    {
+      title: pairings ? "Match Reveal Unlocked" : "Draw Pending",
+      date: pairings ? "Ready" : "Waiting",
+      desc: pairings
+        ? "Open My Secret Santa to reveal your match & track your gift."
+        : `Requires 3+ members (${members.length} joined so far).`,
+    },
   ];
 
-  const activities = [
-    { text: "Sanjeev was assigned Co-Admin in Elf Squad", time: "2m ago" },
-    { text: "Priya added 'Ceramic Chai Kulhads' to her wishlist", time: "18m ago" },
-    { text: "Aman joined using QR invite code SNOW26", time: "1h ago" },
-    { text: "AI Gift Assistant generated 3 picks under ₹500", time: "2h ago" },
-  ];
+  const activities = notifications.slice(0, 5);
+
+  const handleJoinSubmit = (e) => {
+    e.preventDefault();
+    const code = inviteCode.trim().toUpperCase();
+    if (!code) return;
+    onJoinGroup?.(code);
+    setInviteCode("");
+  };
 
   return (
     <div className="dash-content">
       {/* Welcome Header */}
       <div className="dash-header">
         <div>
-          <h1 className="dash-title">Welcome back, {user?.name || "Himanshu"}! 🎄</h1>
+          <h1 className="dash-title">Welcome back, {user?.name || "Host"}! 🎄</h1>
           <p className="panel-sub" style={{ marginBottom: 0 }}>
-            Here&apos;s what&apos;s happening across your Secret Santa squads.
+            Live overview of your Secret Santa group, wishlists, and draw status.
           </p>
         </div>
         <button className="btn btn-gold" onClick={onCreateGroup}>
@@ -45,7 +85,7 @@ export default function Dashboard({
         </button>
       </div>
 
-      {/* Top 4 KPI Cards */}
+      {/* Top 4 Live KPI Cards */}
       <div className="kpi-grid">
         {stats.map((s) => (
           <button
@@ -62,9 +102,6 @@ export default function Dashboard({
           </button>
         ))}
       </div>
-      <p className="kpi-disclaimer">
-        Illustrative dashboard data, not live account information.
-      </p>
 
       {/* Main 2-Column Grid */}
       <div className="dash-grid">
@@ -72,41 +109,67 @@ export default function Dashboard({
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
           <div className="emerald-card">
             <div className="card-head-row">
-              <h2 className="gold-title" style={{ marginBottom: 0 }}>Active Groups</h2>
+              <h2 className="gold-title" style={{ marginBottom: 0 }}>Active Group</h2>
               <button className="btn btn-ghost btn-sm" onClick={() => onNavigate("groups")}>
                 Manage →
               </button>
             </div>
-            <div style={{ marginTop: "12px" }}>
-              {activeGroups.map((g) => (
-                <div className="rule-card" key={g.name}>
-                  <div>
-                    <strong>{g.name}</strong>
-                    <div className="rule-desc">
-                      {g.members} members • Budget ₹{g.budget} • Exchange {g.date}
-                    </div>
-                  </div>
-                  <span className={`status-badge ${g.status === "DRAWN" ? "" : "pending"}`}>
-                    {g.status === "DRAWN" ? "Drawn" : "Pending"}
-                  </span>
-                </div>
-              ))}
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}>
+              {activeGroups.length > 0 ? (
+                activeGroups.map((g) => (
+                  <GroupCard
+                    key={g.name}
+                    group={g}
+                    onOpen={() => onNavigate("groups")}
+                  />
+                ))
+              ) : (
+                <p className="panel-sub" style={{ marginBottom: 0 }}>
+                  No active group yet — create one or join with an invite code!
+                </p>
+              )}
             </div>
           </div>
 
           <div className="emerald-card">
-            <h2 className="gold-title">Recent Activities</h2>
-            {activities.map((a, idx) => (
-              <div className="rule-card" key={idx}>
-                <span style={{ fontSize: "0.88rem" }}>{a.text}</span>
-                <span className="rule-desc" style={{ whiteSpace: "nowrap" }}>{a.time}</span>
-              </div>
-            ))}
+            <div className="card-head-row" style={{ marginBottom: "8px" }}>
+              <h2 className="gold-title" style={{ marginBottom: 0 }}>Recent Activity</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => onNavigate("notifications")}>
+                View All →
+              </button>
+            </div>
+            {activities.length > 0 ? (
+              activities.map((a, idx) => (
+                <div className="rule-card" key={`${a.text}-${idx}`}>
+                  <span style={{ fontSize: "0.88rem" }}>{a.text}</span>
+                  <span className="rule-desc" style={{ whiteSpace: "nowrap" }}>{a.time}</span>
+                </div>
+              ))
+            ) : (
+              <p className="panel-sub" style={{ marginBottom: 0 }}>No recent activity yet.</p>
+            )}
           </div>
         </div>
 
         {/* Right Column */}
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+          {/* Join Group via Invite Code */}
+          <div className="emerald-card">
+            <h2 className="gold-title">🎟️ Join a Group</h2>
+            <p className="panel-sub">Enter an invite code to join a friend&apos;s Secret Santa squad.</p>
+            <form onSubmit={handleJoinSubmit} style={{ display: "flex", gap: "8px" }}>
+              <input
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="e.g. SNOW26"
+                style={{ flex: 1, marginBottom: 0, textTransform: "uppercase" }}
+              />
+              <button type="submit" className="btn btn-gold btn-sm">
+                Join
+              </button>
+            </form>
+          </div>
+
           {/* Secret Santa Status */}
           <div className="emerald-card santa-status-card">
             <div className="reveal-kicker">YOUR SECRET SANTA STATUS</div>
@@ -115,7 +178,7 @@ export default function Dashboard({
             </h3>
             <p className="panel-sub">
               {pairings
-                ? "Unwrap your animated gift box with countdown & scratch foil!"
+                ? "Unwrap your animated gift box, track progress, or ask AI for gift ideas!"
                 : "Run the pairing draw in My Groups to reveal your match."}
             </p>
             <button
@@ -128,7 +191,7 @@ export default function Dashboard({
 
           {/* Upcoming Events */}
           <div className="emerald-card">
-            <h2 className="gold-title">Upcoming Events</h2>
+            <h2 className="gold-title">Upcoming Milestone</h2>
             {upcomingEvents.map((ev) => (
               <div className="rule-card" key={ev.title}>
                 <div>
