@@ -1,0 +1,1 @@
+from wishlist.create_wishlist import lambda_handler  # Reuses upsert logic
