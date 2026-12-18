@@ -1,28 +1,51 @@
-export default function MemberList({ members, onRemove }) {
+export default function MemberList({
+  members = [],
+  exchangeDate = "2026-12-24",
+  canManageRoles = true,
+  onToggleCoAdmin,
+  onRemove,
+}) {
+  const roleLabel = (role) => {
+    if (role === "ADMIN") return "👑 Admin";
+    if (role === "CO_ADMIN") return "⭐ Co-Admin";
+    return "Member";
+  };
+
   return (
     <div>
-      {members.map((m) => (
-        <div className="member-item" key={m.name}>
-          <div className="member-left">
-            <div className="avatar">{m.name[0].toUpperCase()}</div>
-            <div>
-              <strong>{m.name}</strong>
-              <div className="mini-tags">
-                {(m.interests || []).map((t) => (
-                  <span className="mini-tag" key={t}>{t}</span>
-                ))}
-                {m.exclude && <span className="mini-tag exclude">Exclude: {m.exclude}</span>}
+      {members.map((m) => {
+        const role = m.role || "MEMBER";
+        return (
+          <div className="member-item" key={m.name}>
+            <div className="member-left">
+              <div className="avatar">{m.name[0].toUpperCase()}</div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <strong>{m.name}</strong>
+                  <span className={`role-chip role-${role.toLowerCase()}`}>
+                    {roleLabel(role)}
+                  </span>
+                </div>
+                <div className="rule-desc">Exchange date: {exchangeDate}</div>
               </div>
             </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              {canManageRoles && role !== "ADMIN" && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => onToggleCoAdmin?.(m.name)}
+                >
+                  {role === "CO_ADMIN" ? "Remove Co-Admin" : "Make Co-Admin"}
+                </button>
+              )}
+              {role !== "ADMIN" && onRemove && (
+                <button className="remove-link" onClick={() => onRemove(m.name)}>✕</button>
+              )}
+            </div>
           </div>
-          <div>
-            <span className="ready-text">Ready</span>
-            {onRemove && (
-              <button className="remove-link" onClick={() => onRemove(m.name)}>✕</button>
-            )}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

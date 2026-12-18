@@ -1,22 +1,65 @@
 import { useEffect, useState } from "react";
-import { generateInviteCode, getGiftIdeas, solvePairing } from "./utils/santaLogic";
+import { getGiftIdeas, solvePairing } from "./utils/santaLogic";
+import InviteCode from "./components/group/InviteCode";
+import MemberList from "./components/group/MemberList";
+import WishlistForm from "./components/group/WishlistForm";
+import GiftReveal from "./components/gifts/GiftReveal";
+import CreateGroup from "./pages/CreateGroup";
+import AnonymousChat from "./components/chat/AnonymousChat";
 
-const STORAGE_KEY = "secret_santa_sorted_v1";
+const STORAGE_KEY = "secret_santa_emerald_v2";
 const ALL_INTERESTS = ["Tech", "Coffee", "Chai", "Books", "Music", "Gaming", "Travel", "Art"];
 
-const DEFAULT_MEMBERS = [
-  { name: "Himanshu", interests: ["Tech", "Coffee"], note: "Surprise me!", exclude: "Sanjeev" },
-  { name: "Sanjeev", interests: ["Gaming", "Books"], note: "Sci-fi or desk stuff", exclude: "Himanshu" },
-  { name: "Aman", interests: ["Music", "Travel"], note: "Winter accessories", exclude: "" },
-  { name: "Priya", interests: ["Art", "Chai"], note: "Handmade or cozy!", exclude: "" },
+const INITIAL_GROUP = {
+  group_id: "grp-elf-2026",
+  name: "Elf Squad",
+  visibility: "PRIVATE",
+  budget: 500,
+  exchangeDate: "2026-12-24",
+  inviteCode: "SNOW26",
+};
+
+const INITIAL_MEMBERS = [
+  {
+    name: "Himanshu",
+    role: "ADMIN",
+    interests: ["Tech", "Coffee"],
+    note: "Surprise me!",
+    exclude: "Sanjeev",
+    wishlist: null,
+  },
+  {
+    name: "Sanjeev",
+    role: "CO_ADMIN",
+    interests: ["Gaming", "Books"],
+    note: "Desk gadgets",
+    exclude: "Himanshu",
+    wishlist: null,
+  },
+  {
+    name: "Aman",
+    role: "MEMBER",
+    interests: ["Music", "Travel"],
+    note: "Warm scarf or beanie",
+    exclude: "",
+    wishlist: null,
+  },
+  {
+    name: "Priya",
+    role: "MEMBER",
+    interests: ["Art", "Chai"],
+    note: "Ceramic mug or kulhads",
+    exclude: "",
+    wishlist: null,
+  },
 ];
 
-const SNOWFLAKES = Array.from({ length: 18 }, (_, i) => ({
+const SNOWFLAKES = Array.from({ length: 16 }, (_, i) => ({
   id: i,
-  left: `${(i * 5.7) % 100}%`,
-  duration: `${8 + (i % 6) * 2.1}s`,
-  delay: `${(i % 5) * -1.8}s`,
-  size: `${10 + (i % 3) * 5}px`,
+  left: `${(i * 6.3) % 100}%`,
+  duration: `${9 + (i % 5) * 2.2}s`,
+  delay: `${(i % 4) * -2}s`,
+  size: `${10 + (i % 3) * 4}px`,
 }));
 
 export default function App() {
@@ -28,87 +71,104 @@ export default function App() {
     }
   })();
 
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState("home"); // home | create | dashboard | wishlist | chat
   const [user, setUser] = useState(saved?.user || { name: "Himanshu", email: "host@college.edu" });
+  const [group, setGroup] = useState(saved?.group || INITIAL_GROUP);
+  const [members, setMembers] = useState(saved?.members || INITIAL_MEMBERS);
+  const [pairings, setPairings] = useState(saved?.pairings || null);
+  const [boughtMap, setBoughtMap] = useState(saved?.boughtMap || {});
+
+  const [activeUser, setActiveUser] = useState(saved?.user?.name || members[0]?.name || "Himanshu");
+  const [revealed, setRevealed] = useState(false);
+  const [toast, setToast] = useState("");
+  const [error, setError] = useState("");
+
+  // Add Member inputs
+  const [newName, setNewName] = useState("");
+  const [newTags, setNewTags] = useState(["Tech", "Coffee"]);
+  const [newNote, setNewNote] = useState("");
+
+  // Auth Modal
   const [showAuth, setShowAuth] = useState(false);
   const [authName, setAuthName] = useState(user.name);
   const [authEmail, setAuthEmail] = useState(user.email);
 
-  const [groupName, setGroupName] = useState(saved?.groupName || "Winter Hostel Squad 2026");
-  const [inviteCode, setInviteCode] = useState(saved?.inviteCode || "SNOW26");
-  const [budget, setBudget] = useState(saved?.budget || 500);
-  const [members, setMembers] = useState(saved?.members || DEFAULT_MEMBERS);
-  const [pairings, setPairings] = useState(saved?.pairings || null);
-  const [boughtMap, setBoughtMap] = useState(saved?.boughtMap || {});
-
-  const [joinName, setJoinName] = useState("");
-  const [joinNote, setJoinNote] = useState("");
-  const [joinTags, setJoinTags] = useState(["Tech", "Coffee"]);
-  const [joinExclude, setJoinExclude] = useState("");
-
-  const [activeUser, setActiveUser] = useState(members[0]?.name || "Himanshu");
-  const [revealed, setRevealed] = useState(false);
-  const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
-
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ user, groupName, inviteCode, budget, members, pairings, boughtMap })
+      JSON.stringify({ user, group, members, pairings, boughtMap })
     );
-  }, [user, groupName, inviteCode, budget, members, pairings, boughtMap]);
+  }, [user, group, members, pairings, boughtMap]);
 
   const notify = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2400);
   };
 
-  const copyCode = () => {
-    navigator.clipboard?.writeText(inviteCode);
-    notify(`Invite code "${inviteCode}" copied!`);
-  };
+  const currentMember =
+    members.find((m) => m.name.toLowerCase() === user.name.toLowerCase()) || members[0];
+  const isAdmin = currentMember?.role === "ADMIN";
+  const canManageRoles = isAdmin || currentMember?.role === "CO_ADMIN";
 
-  const newSquad = () => {
-    const code = generateInviteCode();
-    setInviteCode(code);
+  const effectiveViewer = isAdmin ? activeUser : currentMember?.name || user.name;
+  const matchName = pairings ? pairings[effectiveViewer] : null;
+  const matchObj = members.find((m) => m.name === matchName);
+  const ideas = matchObj
+    ? getGiftIdeas(matchObj.interests, group.budget, matchObj.wishlist?.likes || matchObj.note)
+    : [];
+  const isBought = Boolean(boughtMap[effectiveViewer]);
+
+  const handleCreateGroup = (newGroup) => {
+    setGroup(newGroup);
     setPairings(null);
     setBoughtMap({});
     setRevealed(false);
     setPage("dashboard");
-    notify(`New invite code generated: ${code}`);
+    notify(`Group "${newGroup.name}" created (${newGroup.visibility})!`);
   };
 
-  const handleAuthSave = (e) => {
-    e.preventDefault();
-    if (!authName.trim() || !authEmail.trim()) return;
-    setUser({ name: authName.trim(), email: authEmail.trim() });
-    setShowAuth(false);
-    notify(`Signed in as ${authName.trim()} (Cognito-ready)`);
-  };
-
-  const toggleTag = (tag) => {
-    setJoinTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
-  };
-
-  const handleJoin = (e) => {
-    e.preventDefault();
-    const name = joinName.trim();
-    if (!name) return setError("Apna naam daalo pehle.");
-    if (members.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
-      return setError("Yeh naam already squad mein hai.");
+  const handleToggleCoAdmin = (memberName) => {
+    if (!canManageRoles) {
+      notify("Only Admin or Co-Admin can manage roles.");
+      return;
     }
-    setMembers([...members, { name, interests: joinTags, note: joinNote.trim(), exclude: joinExclude }]);
-    setJoinName("");
-    setJoinNote("");
-    setJoinExclude("");
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.name !== memberName || m.role === "ADMIN") return m;
+        const nextRole = m.role === "CO_ADMIN" ? "MEMBER" : "CO_ADMIN";
+        notify(`${memberName} is now ${nextRole === "CO_ADMIN" ? "Co-Admin ⭐" : "Member"}`);
+        return { ...m, role: nextRole };
+      })
+    );
+  };
+
+  const handleAddMember = (e) => {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed) return setError("Enter member name first.");
+    if (members.some((m) => m.name.toLowerCase() === trimmed.toLowerCase())) {
+      return setError("Member already in group.");
+    }
+    setMembers([
+      ...members,
+      {
+        name: trimmed,
+        role: "MEMBER",
+        interests: newTags,
+        note: newNote.trim(),
+        exclude: "",
+        wishlist: null,
+      },
+    ]);
+    setNewName("");
+    setNewNote("");
     setError("");
     setPairings(null);
     setRevealed(false);
-    setPage("dashboard");
-    notify(`${name} joined ${groupName}!`);
+    notify(`${trimmed} joined ${group.name}!`);
   };
 
-  const removeMember = (name) => {
+  const handleRemoveMember = (name) => {
     setMembers(members.filter((m) => m.name !== name));
     setPairings(null);
     setRevealed(false);
@@ -118,29 +178,46 @@ export default function App() {
   const handleDraw = () => {
     const res = solvePairing(members);
     if (!res) {
-      setError("Valid pairing nahi bani! Kam se kam 3 members rakho ya exclusions kam karo.");
+      setError("Need at least 3 members and compatible exclusions.");
       return;
     }
     setError("");
     setPairings(res);
     setBoughtMap({});
     setRevealed(false);
-    setActiveUser(members[0].name);
+    setActiveUser(currentMember?.name || members[0].name);
     notify("Secret Santa draw completed!");
   };
 
-  const toggleBought = () => {
-    setBoughtMap((prev) => ({ ...prev, [activeUser]: !prev[activeUser] }));
+  const handleSaveWishlist = (wishlist) => {
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.name === currentMember?.name
+          ? { ...m, wishlist, note: wishlist.likes || m.note }
+          : m
+      )
+    );
+    notify("Advanced wishlist saved!");
   };
 
-  const matchName = pairings ? pairings[activeUser] : null;
-  const matchObj = members.find((m) => m.name === matchName);
-  const ideas = matchObj ? getGiftIdeas(matchObj.interests, budget, matchObj.note) : [];
-  const isBought = Boolean(boughtMap[activeUser]);
+  const handleAuthSave = (e) => {
+    e.preventDefault();
+    const nextName = authName.trim();
+    const nextEmail = authEmail.trim();
+    if (!nextName || !nextEmail) return;
+    setUser({ name: nextName, email: nextEmail });
+    setActiveUser(nextName);
+    setRevealed(false);
+    setShowAuth(false);
+    notify(`Signed in as ${nextName}`);
+  };
+
+  const toggleTag = (tag) => {
+    setNewTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  };
 
   return (
     <div className="app-shell">
-      {/* Ambient Snowfall */}
       <div className="snow-layer" aria-hidden="true">
         {SNOWFLAKES.map((s) => (
           <span
@@ -161,26 +238,28 @@ export default function App() {
       {/* Navbar */}
       <nav className="navbar">
         <div className="brand" onClick={() => setPage("home")}>
-          <span>🎁</span>
-          <span>Secret Santa, Sorted</span>
+          🎁 Secret Santa, Sorted
         </div>
         <div className="nav-links">
-          <button className={`nav-btn ${page === "home" ? "active" : ""}`} onClick={() => setPage("home")}>
-            Home
-          </button>
-          <button className={`nav-btn ${page === "join" ? "active" : ""}`} onClick={() => setPage("join")}>
-            Join &amp; Rules
-          </button>
-          <button className={`nav-btn ${page === "dashboard" ? "active" : ""}`} onClick={() => setPage("dashboard")}>
-            Dashboard
-          </button>
+          {[
+            ["home", "Home"],
+            ["create", "Create Group"],
+            ["dashboard", "Dashboard"],
+            ["wishlist", "Wishlist"],
+            ["chat", "Anonymous Chat"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              className={`nav-btn ${page === id ? "active" : ""}`}
+              onClick={() => setPage(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <div className="nav-actions">
-          <button className="user-pill" onClick={() => setShowAuth(true)}>
-            <span>🎅</span>
-            <span>{user.name}</span>
-          </button>
-        </div>
+        <button className="user-pill" onClick={() => setShowAuth(true)}>
+          {isAdmin ? "👑" : "🎅"} {user.name}
+        </button>
       </nav>
 
       <main className="container">
@@ -190,288 +269,210 @@ export default function App() {
             <div className="pill-badge">✨ WeMakeDevs × AWS Winter Hacks</div>
             <h1>Secret Santa, Sorted</h1>
             <p>
-              Hassle-free festive gift exchanges with smart automated pairing,
-              budget wishlists in ₹, and AI-powered gift recommendations.
+              Private &amp; public festive groups, QR invites, Admin/Co-Admin roles,
+              advanced wishlists, scratch-to-reveal magic, and AI gift ideas in ₹.
             </p>
             <div className="cta-row">
-              <button className="btn btn-red" onClick={newSquad}>
-                + Create New Squad
-              </button>
-              <button className="btn btn-gold" onClick={() => setPage("join")}>
-                🎫 Join with Invite Code
+              <button className="btn btn-gold" onClick={() => setPage("create")}>
+                ✨ Let the Magic Begin
               </button>
               <button className="btn btn-ghost" onClick={() => setPage("dashboard")}>
-                Open Dashboard →
+                Open {group.name} →
               </button>
             </div>
-
             <div className="feature-grid">
               <div className="feature-card">
-                <div className="feature-icon">🔗</div>
-                <h3>No-Conflict Pairing</h3>
-                <p>Backtracking algorithm ensures zero self-draws and respects exclusions automatically.</p>
+                <div className="feature-icon">👑</div>
+                <h3>Smart Group Roles</h3>
+                <p>Private/public groups, budget ₹, exchange date, Admin &amp; Co-Admin controls.</p>
               </div>
               <div className="feature-card">
-                <div className="feature-icon">🏷️</div>
-                <h3>Budget Wishlists in ₹</h3>
-                <p>Set spending limits in INR, add custom wishlist notes, and keep gifting fair.</p>
+                <div className="feature-icon">🎁</div>
+                <h3>Advanced Wishlist</h3>
+                <p>Product URLs, Must-Have / Surprise tags, likes, dislikes, colours &amp; already owned.</p>
               </div>
               <div className="feature-card">
                 <div className="feature-icon">✨</div>
-                <h3>AI Gift Suggestions</h3>
-                <p>Tailored budget-friendly ideas powered by AWS Strands Agents &amp; DynamoDB.</p>
+                <h3>Interactive Reveal</h3>
+                <p>Animated gift box, 3-2-1 countdown, scratch foil, confetti &amp; privacy protection.</p>
               </div>
             </div>
           </section>
         )}
 
-        {/* JOIN & RULES */}
-        {page === "join" && (
-          <div className="split-grid">
-            <div className="panel">
-              <h2>🎁 Join a Secret Santa Group</h2>
-              <p className="panel-sub">Enter invite code, interests, and wishlist note to join.</p>
-              <form onSubmit={handleJoin}>
-                <label>Invite Code</label>
-                <input value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toUpperCase())} />
-
-                <label>Your Name</label>
-                <input
-                  placeholder="e.g., Rahul Sharma"
-                  value={joinName}
-                  onChange={(e) => setJoinName(e.target.value)}
-                />
-
-                <label>Wishlist Note (Optional)</label>
-                <input
-                  placeholder="e.g., Love dark coffee or minimal desk items"
-                  value={joinNote}
-                  onChange={(e) => setJoinNote(e.target.value)}
-                />
-
-                <label>Your Interests</label>
-                <div className="tag-row">
-                  {ALL_INTERESTS.map((tag) => (
-                    <button
-                      type="button"
-                      key={tag}
-                      className={`tag-btn ${joinTags.includes(tag) ? "selected" : ""}`}
-                      onClick={() => toggleTag(tag)}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-
-                <label>Exclude Partner (Optional)</label>
-                <select value={joinExclude} onChange={(e) => setJoinExclude(e.target.value)}>
-                  <option value="">No exclusion</option>
-                  {members.map((m) => (
-                    <option key={m.name} value={m.name}>
-                      Don&apos;t match with {m.name}
-                    </option>
-                  ))}
-                </select>
-
-                {error && <div className="error-box">{error}</div>}
-                <button type="submit" className="btn btn-gold btn-full">
-                  Join Squad →
-                </button>
-              </form>
-            </div>
-
-            <div className="panel">
-              <h2>Pairing Rules &amp; Exclusions</h2>
-              <p className="panel-sub">Active configuration for {groupName}.</p>
-
-              <div className="rule-card">
-                <div>
-                  <strong>No Self-Gifting</strong>
-                  <div className="rule-desc">Participants can never draw their own name.</div>
-                </div>
-                <span className="status-badge">Always ON</span>
-              </div>
-
-              <div className="rule-card">
-                <div>
-                  <strong>Budget Cap: ₹{budget}</strong>
-                  <div className="rule-desc">Fixed gifting limit across the squad.</div>
-                </div>
-                <span className="status-badge pending">Fixed</span>
-              </div>
-
-              <div className="rule-card">
-                <div>
-                  <strong>Custom Exclusions</strong>
-                  <div className="rule-desc">
-                    {members.filter((m) => m.exclude).length} exclusion rule(s) active.
-                  </div>
-                </div>
-                <span className="status-badge">Active</span>
-              </div>
-
-              <div className="rule-card" style={{ borderColor: "rgba(245, 185, 66, 0.35)" }}>
-                <div>
-                  <strong>🔐 Secured with Amazon Cognito</strong>
-                  <div className="rule-desc">Signed in: {user.email}</div>
-                </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setShowAuth(true)}>
-                  Switch
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* CREATE GROUP */}
+        {page === "create" && <CreateGroup currentUser={user} onCreate={handleCreateGroup} />}
 
         {/* DASHBOARD */}
         {page === "dashboard" && (
           <div className="split-grid">
-            <div className="panel">
-              <h2>🎄 {groupName}</h2>
-              <div className="meta-row">
-                <button className="gold-pill" onClick={copyCode} title="Click to copy">
-                  Invite: {inviteCode} 📋
-                </button>
-                <span className="gold-pill">Budget: ₹{budget}</span>
-                <span className={`status-badge ${pairings ? "" : "pending"}`}>
-                  {pairings ? "Draw Completed" : "Draw Pending"}
-                </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+              {/* Group + Members + Roles */}
+              <div className="emerald-card">
+                <h2 className="gold-title">🎄 {group.name}</h2>
+                <div className="meta-row">
+                  <span className="status-badge">
+                    {group.visibility === "PUBLIC" ? "🌍 Public" : "🔒 Private"}
+                  </span>
+                  <span className="gold-pill">Budget: ₹{group.budget}</span>
+                  <span className="status-badge pending">📅 {group.exchangeDate}</span>
+                </div>
+
+                <MemberList
+                  members={members}
+                  exchangeDate={group.exchangeDate}
+                  canManageRoles={canManageRoles}
+                  onToggleCoAdmin={handleToggleCoAdmin}
+                  onRemove={canManageRoles ? handleRemoveMember : undefined}
+                />
+
+                <form onSubmit={handleAddMember} style={{ marginTop: "14px" }}>
+                  <label>Add Participant</label>
+                  <input
+                    placeholder="Friend's name"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                  <input
+                    placeholder="Wishlist hint (optional)"
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                  />
+                  <div className="tag-row">
+                    {ALL_INTERESTS.map((t) => (
+                      <button
+                        type="button"
+                        key={t}
+                        className={`tag-btn ${newTags.includes(t) ? "selected" : ""}`}
+                        onClick={() => toggleTag(t)}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  {error && <div className="error-box">{error}</div>}
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    <button type="submit" className="btn btn-ghost">+ Add</button>
+                    <button type="button" className="btn btn-gold btn-full" onClick={handleDraw}>
+                      🪄 {pairings ? "Re-run Draw" : "Run Secret Santa Draw"}
+                    </button>
+                  </div>
+                </form>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 115px", gap: "10px" }}>
-                <div>
-                  <label>Group Name</label>
-                  <input value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-                </div>
-                <div>
-                  <label>Budget (₹)</label>
-                  <input type="number" min="100" value={budget} onChange={(e) => setBudget(e.target.value)} />
-                </div>
-              </div>
+              {/* Interactive Gift Reveal */}
+              <div className="emerald-card">
+                <h2 className="gold-title">✨ Interactive Gift Reveal</h2>
+                {!pairings ? (
+                  <div className="mystery-box">
+                    <div className="gift-bounce">🎁</div>
+                    <h3>Draw Pending</h3>
+                    <p className="panel-sub" style={{ marginTop: "6px" }}>
+                      Click <strong>Run Secret Santa Draw</strong> above to unlock countdown &amp; scratch reveal!
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {isAdmin && (
+                      <>
+                        <label>Admin Privacy Switcher (Authorized Admin Only)</label>
+                        <select
+                          value={activeUser}
+                          onChange={(e) => {
+                            setActiveUser(e.target.value);
+                            setRevealed(false);
+                          }}
+                        >
+                          {members.map((m) => (
+                            <option key={m.name} value={m.name}>
+                              {m.name} ({m.role})
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
 
-              <label style={{ marginTop: "4px" }}>Squad Members ({members.length})</label>
-              {members.map((m) => (
-                <div className="member-item" key={m.name}>
-                  <div className="member-left">
-                    <div className="avatar">{m.name[0].toUpperCase()}</div>
-                    <div>
-                      <strong>{m.name}</strong>
-                      <div className="mini-tags">
-                        {m.interests.map((t) => (
-                          <span className="mini-tag" key={t}>{t}</span>
+                    <GiftReveal
+                      key={`${effectiveViewer}-${matchName}`}
+                      matchName={matchName}
+                      wishlistNote={matchObj?.wishlist?.likes || matchObj?.note}
+                      isAdmin={isAdmin}
+                      onRevealed={() => setRevealed(true)}
+                    />
+
+                    {revealed && (
+                      <div style={{ marginTop: "16px" }}>
+                        {matchObj?.wishlist?.alreadyOwned && (
+                          <div className="rule-card" style={{ borderColor: "rgba(252,165,165,0.45)" }}>
+                            <div>
+                              <strong>Already Owns (Avoid buying):</strong>
+                              <div className="rule-desc">{matchObj.wishlist.alreadyOwned}</div>
+                            </div>
+                          </div>
+                        )}
+
+                        <h3 style={{ fontSize: "0.96rem", margin: "12px 0 8px", color: "#fde68a" }}>
+                          ✨ AI Gift Ideas Under ₹{group.budget}
+                        </h3>
+                        {ideas.map((item) => (
+                          <div className="idea-card" key={item.title}>
+                            <div>
+                              <div className="idea-title">{item.title}</div>
+                              <a
+                                className="idea-link"
+                                href={`https://www.amazon.in/s?k=${encodeURIComponent(item.title)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                View on Amazon.in ↗
+                              </a>
+                            </div>
+                            <span className="price-pill">~₹{item.price}</span>
+                          </div>
                         ))}
-                        {m.exclude && <span className="mini-tag exclude">Exclude: {m.exclude}</span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="ready-text">Ready</span>
-                    <button className="remove-link" onClick={() => removeMember(m.name)}>✕</button>
-                  </div>
-                </div>
-              ))}
 
-              {error && <div className="error-box">{error}</div>}
-              <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
-                <button className="btn btn-ghost" onClick={() => setPage("join")}>
-                  + Add
-                </button>
-                <button className="btn btn-red btn-full" onClick={handleDraw}>
-                  🪄 {pairings ? "Re-run Draw" : "Run Secret Santa Draw"}
-                </button>
+                        <button
+                          className={`btn btn-full ${isBought ? "btn-ghost" : "btn-gold"}`}
+                          style={{ marginTop: "8px" }}
+                          onClick={() =>
+                            setBoughtMap((p) => ({ ...p, [effectiveViewer]: !p[effectiveViewer] }))
+                          }
+                        >
+                          {isBought ? "✅ Marked as Bought!" : "Mark Gift as Bought"}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="panel">
-              <h2>✨ My Match Reveal</h2>
-              {!pairings ? (
-                <div className="mystery-box">
-                  <div className="gift-bounce">🎁</div>
-                  <h3>Draw Pending</h3>
-                  <p className="panel-sub" style={{ marginTop: "8px" }}>
-                    Left side se <strong>Run Secret Santa Draw</strong> click karo aur apna secret match unwrap karo!
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <label>Viewing as (Cognito user)</label>
-                  <select
-                    value={activeUser}
-                    onChange={(e) => {
-                      setActiveUser(e.target.value);
-                      setRevealed(false);
-                    }}
-                  >
-                    {members.map((m) => (
-                      <option key={m.name} value={m.name}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  {!revealed ? (
-                    <div className="mystery-box">
-                      <div className="gift-bounce">🎁</div>
-                      <h3 style={{ marginBottom: "14px" }}>Your Match is Ready!</h3>
-                      <button className="btn btn-gold" onClick={() => setRevealed(true)}>
-                        Tap to Reveal My Match ✨
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="reveal-banner">
-                        <div className="reveal-kicker">✨ MATCH REVEALED</div>
-                        <div className="reveal-headline">You are gifting to: {matchName} 🎁</div>
-                        {matchObj?.note && (
-                          <div style={{ fontSize: "0.86rem", marginBottom: "8px", opacity: 0.92 }}>
-                            Wishlist note: &ldquo;{matchObj.note}&rdquo;
-                          </div>
-                        )}
-                        <div className="mini-tags">
-                          {(matchObj?.interests || []).map((t) => (
-                            <span className="mini-tag" key={t}>{t}</span>
-                          ))}
-                          <span className="mini-tag">Budget: ₹{budget}</span>
-                        </div>
-                      </div>
-
-                      <h3 style={{ fontSize: "0.98rem", marginBottom: "10px", color: "#fde68a" }}>
-                        ✨ AI Gift Ideas Under ₹{budget}
-                      </h3>
-                      {ideas.map((item) => (
-                        <div className="idea-card" key={item.title}>
-                          <div>
-                            <div className="idea-title">{item.title}</div>
-                            <a
-                              className="idea-link"
-                              href={`https://www.amazon.in/s?k=${encodeURIComponent(item.title)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              View on Amazon.in ↗
-                            </a>
-                          </div>
-                          <span className="price-pill">~₹{item.price}</span>
-                        </div>
-                      ))}
-
-                      <button
-                        className={`btn btn-full ${isBought ? "btn-ghost" : "btn-gold"}`}
-                        style={{ marginTop: "8px" }}
-                        onClick={toggleBought}
-                      >
-                        {isBought ? "✅ Marked as Bought!" : "Mark Gift as Bought"}
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
+            {/* Right Column: Live QR Invite */}
+            <div>
+              <InviteCode code={group.inviteCode} groupName={group.name} />
             </div>
           </div>
         )}
 
+        {/* ADVANCED WISHLIST */}
+        {page === "wishlist" && (
+          <div style={{ maxWidth: "760px", margin: "20px auto" }}>
+            <WishlistForm
+              initialData={currentMember?.wishlist || {}}
+              onSave={handleSaveWishlist}
+            />
+          </div>
+        )}
+
+        {/* ANONYMOUS CHAT */}
+        {page === "chat" && (
+          <div style={{ maxWidth: "640px", margin: "20px auto" }}>
+            <AnonymousChat />
+          </div>
+        )}
+
         <footer className="footer">
-          Secret Santa, Sorted • AWS Amplify + Cognito + API Gateway + Lambda + DynamoDB + Strands Agents
+          Secret Santa, Sorted • AWS Amplify + Cognito + Lambda + DynamoDB + Strands Agents
         </footer>
       </main>
 
@@ -479,19 +480,23 @@ export default function App() {
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ marginBottom: "6px" }}>🔐 Sign In</h2>
-            <p className="panel-sub">Cognito-ready user profile for Secret Santa, Sorted.</p>
+            <h2 className="gold-title">🔐 Sign In / Switch User</h2>
+            <p className="panel-sub">Try switching between Admin (Himanshu) and Member (Aman).</p>
             <form onSubmit={handleAuthSave}>
               <label>Display Name</label>
               <input value={authName} onChange={(e) => setAuthName(e.target.value)} />
               <label>Email</label>
               <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
-              <div style={{ display: "flex", gap: "8px", marginTop: "6px" }}>
-                <button type="button" className="btn btn-ghost btn-full" onClick={() => setShowAuth(false)}>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-full"
+                  onClick={() => setShowAuth(false)}
+                >
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-gold btn-full">
-                  Save Profile
+                  Save
                 </button>
               </div>
             </form>
