@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { getGiftIdeas, solvePairing } from "./utils/santaLogic";
+import LandingPage from "./pages/LandingPage";
+import CreateGroup from "./pages/CreateGroup";
 import InviteCode from "./components/group/InviteCode";
 import MemberList from "./components/group/MemberList";
 import WishlistForm from "./components/group/WishlistForm";
 import GiftReveal from "./components/gifts/GiftReveal";
-import CreateGroup from "./pages/CreateGroup";
+import GiftAssistant from "./components/gifts/GiftAssistant";
 import AnonymousChat from "./components/chat/AnonymousChat";
 
-const STORAGE_KEY = "secret_santa_emerald_v2";
+const STORAGE_KEY = "secret_santa_emerald_final";
 const ALL_INTERESTS = ["Tech", "Coffee", "Chai", "Books", "Music", "Gaming", "Travel", "Art"];
 
 const INITIAL_GROUP = {
@@ -71,7 +73,7 @@ export default function App() {
     }
   })();
 
-  const [page, setPage] = useState("home"); // home | create | dashboard | wishlist | chat
+  const [page, setPage] = useState("home"); // home | create | dashboard | wishlist | ai | chat
   const [user, setUser] = useState(saved?.user || { name: "Himanshu", email: "host@college.edu" });
   const [group, setGroup] = useState(saved?.group || INITIAL_GROUP);
   const [members, setMembers] = useState(saved?.members || INITIAL_MEMBERS);
@@ -235,79 +237,54 @@ export default function App() {
         ))}
       </div>
 
-      {/* Navbar */}
-      <nav className="navbar">
-        <div className="brand" onClick={() => setPage("home")}>
-          🎁 Secret Santa, Sorted
-        </div>
-        <div className="nav-links">
-          {[
-            ["home", "Home"],
-            ["create", "Create Group"],
-            ["dashboard", "Dashboard"],
-            ["wishlist", "Wishlist"],
-            ["chat", "Anonymous Chat"],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              className={`nav-btn ${page === id ? "active" : ""}`}
-              onClick={() => setPage(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button className="user-pill" onClick={() => setShowAuth(true)}>
-          {isAdmin ? "👑" : "🎅"} {user.name}
-        </button>
-      </nav>
+      {/* App Navbar (hidden on Landing Page because LandingPage has its own) */}
+      {page !== "home" && (
+        <nav className="navbar">
+          <div className="brand" onClick={() => setPage("home")}>
+            🎁 Secret Santa, Sorted
+          </div>
+          <div className="nav-links">
+            {[
+              ["home", "Home"],
+              ["create", "Create Group"],
+              ["dashboard", "Dashboard"],
+              ["wishlist", "Wishlist"],
+              ["ai", "AI Gifts"],
+              ["chat", "Anonymous Chat"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                className={`nav-btn ${page === id ? "active" : ""}`}
+                onClick={() => setPage(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="user-pill" onClick={() => setShowAuth(true)}>
+            {isAdmin ? "👑" : "🎅"} {user.name}
+          </button>
+        </nav>
+      )}
 
       <main className="container">
-        {/* HOME */}
+        {/* 1. LANDING PAGE (9 Sections) */}
         {page === "home" && (
-          <section className="hero">
-            <div className="pill-badge">✨ WeMakeDevs × AWS Winter Hacks</div>
-            <h1>Secret Santa, Sorted</h1>
-            <p>
-              Private &amp; public festive groups, QR invites, Admin/Co-Admin roles,
-              advanced wishlists, scratch-to-reveal magic, and AI gift ideas in ₹.
-            </p>
-            <div className="cta-row">
-              <button className="btn btn-gold" onClick={() => setPage("create")}>
-                ✨ Let the Magic Begin
-              </button>
-              <button className="btn btn-ghost" onClick={() => setPage("dashboard")}>
-                Open {group.name} →
-              </button>
-            </div>
-            <div className="feature-grid">
-              <div className="feature-card">
-                <div className="feature-icon">👑</div>
-                <h3>Smart Group Roles</h3>
-                <p>Private/public groups, budget ₹, exchange date, Admin &amp; Co-Admin controls.</p>
-              </div>
-              <div className="feature-card">
-                <div className="feature-icon">🎁</div>
-                <h3>Advanced Wishlist</h3>
-                <p>Product URLs, Must-Have / Surprise tags, likes, dislikes, colours &amp; already owned.</p>
-              </div>
-              <div className="feature-card">
-                <div className="feature-icon">✨</div>
-                <h3>Interactive Reveal</h3>
-                <p>Animated gift box, 3-2-1 countdown, scratch foil, confetti &amp; privacy protection.</p>
-              </div>
-            </div>
-          </section>
+          <LandingPage
+            onCreateGroup={() => setPage("create")}
+            onJoinGroup={() => setPage("dashboard")}
+            onOpenAI={() => setPage("ai")}
+            onLogin={() => setShowAuth(true)}
+          />
         )}
 
-        {/* CREATE GROUP */}
+        {/* 2. CREATE GROUP */}
         {page === "create" && <CreateGroup currentUser={user} onCreate={handleCreateGroup} />}
 
-        {/* DASHBOARD */}
+        {/* 3. DASHBOARD + ROLES + QR + INTERACTIVE REVEAL */}
         {page === "dashboard" && (
           <div className="split-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-              {/* Group + Members + Roles */}
               <div className="emerald-card">
                 <h2 className="gold-title">🎄 {group.name}</h2>
                 <div className="meta-row">
@@ -360,7 +337,6 @@ export default function App() {
                 </form>
               </div>
 
-              {/* Interactive Gift Reveal */}
               <div className="emerald-card">
                 <h2 className="gold-title">✨ Interactive Gift Reveal</h2>
                 {!pairings ? (
@@ -447,14 +423,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Column: Live QR Invite */}
             <div>
               <InviteCode code={group.inviteCode} groupName={group.name} />
             </div>
           </div>
         )}
 
-        {/* ADVANCED WISHLIST */}
+        {/* 4. ADVANCED WISHLIST */}
         {page === "wishlist" && (
           <div style={{ maxWidth: "760px", margin: "20px auto" }}>
             <WishlistForm
@@ -464,19 +439,28 @@ export default function App() {
           </div>
         )}
 
-        {/* ANONYMOUS CHAT */}
+        {/* 5. AI GIFT ASSISTANT */}
+        {page === "ai" && (
+          <div style={{ maxWidth: "780px", margin: "20px auto" }}>
+            <GiftAssistant matchMember={matchObj || members[0]} budget={group.budget} />
+          </div>
+        )}
+
+        {/* 6. ANONYMOUS CHAT */}
         {page === "chat" && (
           <div style={{ maxWidth: "640px", margin: "20px auto" }}>
             <AnonymousChat />
           </div>
         )}
 
-        <footer className="footer">
-          Secret Santa, Sorted • AWS Amplify + Cognito + Lambda + DynamoDB + Strands Agents
-        </footer>
+        {page !== "home" && (
+          <footer className="footer">
+            Secret Santa, Sorted • AWS Amplify + Cognito + Lambda + DynamoDB + Strands Agents
+          </footer>
+        )}
       </main>
 
-      {/* Sign In Modal */}
+      {/* Sign In / Switch User Modal */}
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
