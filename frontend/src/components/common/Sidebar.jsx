@@ -1,28 +1,44 @@
-export default function Sidebar({ active, onSelect }) {
-  const items = [
-    { id: "dashboard", label: "Dashboard" },
-    { id: "explore", label: "Explore" },
-    { id: "create", label: "Create Group" },
-    { id: "wishlist", label: "My Wishlist" },
-    { id: "santa", label: "My Secret Santa" },
-    { id: "ideas", label: "Gift Ideas" },
-    { id: "chat", label: "Anonymous Chat" },
-    { id: "notifications", label: "Notifications" },
-    { id: "profile", label: "Profile" },
-    { id: "settings", label: "Settings" },
-  ];
+const MENU_ITEMS = [
+  { id: "overview", icon: "🏠", label: "Overview" },
+  { id: "groups", icon: "🎄", label: "My Groups" },
+  { id: "wishlist", icon: "📝", label: "My Wishlist" },
+  { id: "santa", icon: "🎁", label: "My Secret Santa" },
+  { id: "ai", icon: "✨", label: "Gift Ideas" },
+  { id: "chat", icon: "💬", label: "Messages", badge: "3" },
+  { id: "notifications", icon: "🔔", label: "Notifications" },
+  { id: "settings", icon: "⚙️", label: "Settings" },
+];
+
+export default function Sidebar({ active, onSelect, onGoHome }) {
   return (
-    <aside className="panel" style={{ minWidth: "210px" }}>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          className={`nav-btn ${active === item.id ? "active" : ""}`}
-          style={{ display: "block", width: "100%", textAlign: "left", marginBottom: "6px" }}
-          onClick={() => onSelect(item.id)}
-        >
-          {item.label}
+    <aside className="dash-sidebar">
+      <div className="sidebar-brand" onClick={onGoHome}>
+        <span>🎅</span>
+        <span>Secret Santa</span>
+      </div>
+
+      <div className="sidebar-menu">
+        {MENU_ITEMS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`sidebar-item ${active === item.id ? "active" : ""}`}
+            onClick={() => onSelect(item.id)}
+          >
+            <span className="sidebar-item-left">
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
+            </span>
+            {item.badge && <span className="sidebar-badge">{item.badge}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="sidebar-foot">
+        <button type="button" className="btn btn-ghost btn-sm btn-full" onClick={onGoHome}>
+          ← Back to Home
         </button>
-      ))}
+      </div>
     </aside>
   );
 }
