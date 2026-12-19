@@ -1,8 +1,18 @@
-﻿import { useEffect, useState } from "react";
-import { solvePairing } from "./utils/santaLogic";
+import { useEffect, useState } from "react";
+import { api, isApiConfigured } from "./services/api";
+import {
+  getCurrentUser,
+  isCognitoConfigured,
+  registerWithCognito,
+  signInWithCognito,
+} from "./services/auth";
+import { formatNotification } from "./services/notifications";
+import { repairPairingAfterDropout, solvePairing } from "./utils/santaLogic";
 import { isSoundMuted, toggleSoundMute } from "./utils/uiSound";
 import LucentNav from "./components/common/LucentNav";
 import LandingPage from "./pages/LandingPage";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import CreateGroup from "./pages/CreateGroup";
 import GroupDetail from "./pages/GroupDetail";
@@ -69,20 +79,46 @@ export default function App() {
   })();
 
   const [page, setPage] = useState("overview");
-  const [user, setUser] = useState(saved?.user || { name: "Himanshu", email: "host@college.edu" });
+  const [user, setUser] = useState(
+    saved?.user || getCurrentUser() || { name: "Himanshu", email: "host@college.edu" }
+  );
   const [group, setGroup] = useState(saved?.group || INITIAL_GROUP);
   const [members, setMembers] = useState(saved?.members || INITIAL_MEMBERS);
   const [pairings, setPairings] = useState(saved?.pairings || null);
+  const [notifications, setNotifications] = useState(
+    Array.isArray(saved?.notifications) ? saved.notifications : INITIAL_NOTIFICATIONS
+  );
+  const [unreadMessages, setUnreadMessages] = useState(
+    typeof saved?.unreadMessages === "number" ? saved.unreadMessages : 1
+  );
   const [toast, setToast] = useState("");
+  const [aiAutoPrompt, setAiAutoPrompt] = useState("");
   const [muted, setMuted] = useState(isSoundMuted());
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, group, members, pairings }));
-  }, [user, group, members, pairings]);
+  // Auth Modal ("login" | "register")
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
 
-  const notify = (msg) => {
+  useEffect(() => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ user, group, members, pairings, notifications, unreadMessages })
+    );
+  }, [user, group, members, pairings, notifications, unreadMessages]);
+
+  const navigateTo = (id) => {
+    setPage(id);
+    if (id === "chat") {
+      setUnreadMessages(0);
+    }
+  };
+
+  const notify = (msg, recordActivity = false) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2400);
+    if (recordActivity) {
+      setNotifications((prev) => [formatNotification(msg), ...prev].slice(0, 25));
+    }
   };
 
   const currentMember =
@@ -99,12 +135,79 @@ export default function App() {
     notify(next ? "UI sound muted" : "UI sound enabled");
   };
 
-  const handleCreateGroup = (newGroup) => {
-    setGroup(newGroup);
+  const handleCreateGroup = async (newGroup) => {
+    let created = newGroup;
+    if (isApiConfigured) {
+      try {
+        const res = await api.createGroup({
+          group_name: newGroup.name,
+          visibility: newGroup.visibility,
+          budget_inr: newGroup.budget,
+          exchange_date: newGroup.exchangeDate,
+          admin_name: user.name,
+          interests: currentMember?.interests || [],
+        });
+        created = {
+          ...newGroup,
+          group_id: res.group_id,
+          inviteCode: res.invite_code,
+        };
+      } catch (err) {
+        notify(`Saved locally (${err.message})`);
+      }
+    }
+    setGroup(created);
     setPairings(null);
-    setPage("groups");
-    notify(`Group "${newGroup.name}" created (${newGroup.visibility})!`);
+    navigateTo("groups");
+    notify(`Group "${created.name}" created (${created.visibility})!`, true);
   };
+
+  const handleJoinGroup = async (inviteCode) => {
+    if (isApiConfigured) {
+      try {
+        const res = await api.joinGroup({
+          invite_code: inviteCode,
+          name: user.name,
+          interests: currentMember?.interests || [],
+        });
+        setGroup((prev) => ({
+          ...prev,
+          group_id: res.group_id,
+          name: res.group_name || prev.name,
+          budget: res.budget_inr || prev.budget,
+          exchangeDate: res.exchange_date || prev.exchangeDate,
+          inviteCode: res.invite_code || inviteCode,
+        }));
+        setPairings(null);
+        navigateTo("groups");
+        notify(res.message || `Joined group ${inviteCode}!`, true);
+        return;
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+    }
+
+    if (inviteCode === (group.inviteCode || "SNOW26").toUpperCase()) {
+      navigateTo("groups");
+      notify(`Opened ${group.name} (${inviteCode})!`, true);
+    } else {
+      notify(`Invite code "${inviteCode}" not found in local mode.`);
+    }
+  };
+
+  // Auto-handle /?join=CODE invite links
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("join")?.trim().toUpperCase();
+    if (!code) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    const timer = setTimeout(() => {
+      handleJoinGroup(code);
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleToggleCoAdmin = (memberName) => {
     if (!canManageRoles) return notify("Only Admin or Co-Admin can manage roles.");
@@ -112,7 +215,7 @@ export default function App() {
       prev.map((m) => {
         if (m.name !== memberName || m.role === "ADMIN") return m;
         const nextRole = m.role === "CO_ADMIN" ? "MEMBER" : "CO_ADMIN";
-        notify(`${memberName} is now ${nextRole === "CO_ADMIN" ? "Co-Admin ⭐" : "Member"}`);
+        notify(`${memberName} is now ${nextRole === "CO_ADMIN" ? "Co-Admin ⭐" : "Member"}`, true);
         return { ...m, role: nextRole };
       })
     );
@@ -125,61 +228,201 @@ export default function App() {
     }
     setMembers([...members, { name, role: "MEMBER", interests: ["Tech"], note, exclude: "", wishlist: null }]);
     setPairings(null);
-    notify(`${name} added to ${group.name}!`);
+    notify(`${name} added to ${group.name}!`, true);
   };
 
-  const handleRemoveMember = (name) => {
-    setMembers(members.filter((m) => m.name !== name));
-    setPairings(null);
-    notify(`${name} removed.`);
+  const handleRemoveMember = async (name) => {
+    const remaining = members.filter((m) => m.name !== name);
+
+    // Pre-draw removal: simple removal
+    if (!pairings) {
+      setMembers(remaining);
+      notify(`${name} removed.`, true);
+      return;
+    }
+
+    // Late dropout AFTER draw: repair pairings WITHOUT revealing assignments!
+    if (isApiConfigured) {
+      try {
+        const res = await api.handleDropout(group.group_id, name);
+        setMembers(remaining);
+        try {
+          const match = await api.getMyMatch(group.group_id);
+          setPairings({ [currentMember?.name || user.name]: match.receiver_name });
+        } catch {
+          // Keep current state if caller match isn't accessible
+        }
+        notify(
+          `${name} dropped out (${res.strategy}) — ${res.reassigned_count} reassigned, ${res.unchanged_count} unchanged (no matches revealed!).`,
+          true
+        );
+        return;
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+    }
+
+    const result = repairPairingAfterDropout(pairings, name, members);
+    if (!result) {
+      notify(
+        "Cannot handle dropout: need at least 3 remaining members with compatible exclusions."
+      );
+      return;
+    }
+    setMembers(remaining);
+    setPairings(result.pairing);
+    notify(
+      `${name} dropped out (${result.strategy.replace("_", " ")}) — ${result.reassignedCount} reassigned, ${result.unchangedCount} unchanged (matches stay secret!).`,
+      true
+    );
   };
 
   const handleUpdateExclusion = (giver, blocked) => {
     setMembers((prev) => prev.map((m) => (m.name === giver ? { ...m, exclude: blocked } : m)));
     setPairings(null);
-    notify(`Excluded: ${giver} ✕ ${blocked}`);
+    notify(`Excluded: ${giver} ✕ ${blocked}`, true);
   };
 
-  const handleDraw = () => {
+  const handleDraw = async () => {
+    if (isApiConfigured) {
+      try {
+        await api.runDraw(group.group_id);
+        const match = await api.getMyMatch(group.group_id);
+        setPairings({ [currentMember?.name || user.name]: match.receiver_name });
+        notify("Secret Santa draw completed!", true);
+        return;
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+    }
+
     const res = solvePairing(members);
     if (!res) {
       notify("Need at least 3 members and compatible exclusions.");
       return;
     }
     setPairings(res);
-    notify("Secret Santa draw completed!");
+    notify("Secret Santa draw completed!", true);
   };
 
-  const handleSaveWishlist = (wishlist) => {
+  const handleSaveWishlist = async (wishlist) => {
+    if (isApiConfigured) {
+      try {
+        await api.saveWishlist(group.group_id, {
+          wishlist,
+          wishlist_note: wishlist.likes || "",
+          interests: currentMember?.interests || [],
+        });
+      } catch (err) {
+        notify(`Saved locally (${err.message})`);
+      }
+    }
+
     setMembers((prev) =>
       prev.map((m) =>
         m.name === currentMember?.name ? { ...m, wishlist, note: wishlist.likes || m.note } : m
       )
     );
-    notify("Advanced wishlist saved!");
+    notify("Advanced wishlist saved!", true);
+  };
+
+  const handleAskAIForMatch = (receiver) => {
+    const hints = [
+      ...(receiver?.interests || []),
+      receiver?.wishlist?.likes || receiver?.note || "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const prompt = `gift for friend who likes ${hints || "fun festive surprises"} under ${group.budget || 500}rs`;
+    setAiAutoPrompt(prompt);
+    navigateTo("ai");
+  };
+
+  const handleLogin = async ({ name, email, password }) => {
+    try {
+      const res = await signInWithCognito({ name, email, password });
+      setUser(res.user);
+      setShowAuth(false);
+      notify(
+        res.mode === "cognito"
+          ? `Signed in via Cognito as ${res.user.name}`
+          : `Signed in as ${res.user.name}`,
+        true
+      );
+    } catch (err) {
+      notify(err.message || "Sign-in failed");
+    }
+  };
+
+  const handleRegister = async ({ name, email, password }) => {
+    try {
+      const res = await registerWithCognito({ name, email, password });
+      if (isCognitoConfigured && res.needsConfirmation) {
+        setAuthMode("login");
+        notify("Verification code sent to your email! Confirm in Cognito, then sign in.", true);
+        return;
+      }
+      const nextUser = res.user || { name, email, id: email.toLowerCase() };
+      setUser(nextUser);
+      setMembers((prev) => {
+        if (prev.some((m) => m.name.toLowerCase() === nextUser.name.toLowerCase())) {
+          return prev;
+        }
+        return [
+          ...prev,
+          { name: nextUser.name, role: "MEMBER", interests: [], note: "", exclude: "", wishlist: null },
+        ];
+      });
+      setShowAuth(false);
+      notify(`Account created for ${nextUser.name}!`, true);
+    } catch (err) {
+      notify(err.message || "Registration failed");
+    }
   };
 
   return (
     <div className="lucent-shell">
       <div className="snow-layer" aria-hidden="true">
         {SNOWFLAKES.map((s) => (
-          <span key={s.id} className="snowflake" style={{ left: s.left, fontSize: s.size, animationDuration: s.duration, animationDelay: s.delay }}>❄</span>
+          <span
+            key={s.id}
+            className="snowflake"
+            style={{
+              left: s.left,
+              fontSize: s.size,
+              animationDuration: s.duration,
+              animationDelay: s.delay,
+            }}
+          >
+            ❄
+          </span>
         ))}
       </div>
 
       {page === "home" ? (
         <main className="container lucent-page-enter">
           <LandingPage
-            onCreateGroup={() => setPage("create")}
-            onJoinGroup={() => setPage("groups")}
-            onOpenDashboard={() => setPage("overview")}
+            onCreateGroup={() => navigateTo("create")}
+            onJoinGroup={() => navigateTo("groups")}
+            onOpenAI={() => navigateTo("ai")}
+            onOpenDashboard={() => navigateTo("overview")}
+            onLogin={() => {
+              setAuthMode("login");
+              setShowAuth(true);
+            }}
+            onSignUp={() => {
+              setAuthMode("register");
+              setShowAuth(true);
+            }}
           />
         </main>
       ) : (
         <div className="lucent-frame">
           <LucentNav
             page={page}
-            onNavigate={setPage}
+            onNavigate={navigateTo}
             isAdmin={isAdmin}
             user={user}
             muted={muted}
@@ -193,7 +436,11 @@ export default function App() {
                 group={group}
                 members={members}
                 pairings={pairings}
-                onNavigate={setPage}
+                notifications={notifications}
+                unreadCount={unreadMessages}
+                onNavigate={navigateTo}
+                onCreateGroup={() => navigateTo("create")}
+                onJoinGroup={handleJoinGroup}
               />
             )}
             {page === "explore" && (
@@ -211,34 +458,49 @@ export default function App() {
                 onToggleCoAdmin={handleToggleCoAdmin}
                 onUpdateExclusion={handleUpdateExclusion}
                 onRunDraw={handleDraw}
+                onOpenReveal={() => navigateTo("santa")}
                 onNotify={notify}
               />
             )}
             {page === "create" && (
-              <CreateGroup onCreate={handleCreateGroup} onCancel={() => setPage("overview")} />
+              <CreateGroup currentUser={user} onCreate={handleCreateGroup} onCancel={() => navigateTo("overview")} />
             )}
             {page === "wishlist" && (
               <WishlistForm
                 key={currentMember?.name}
-                initial={currentMember?.wishlist}
+                initialData={currentMember?.wishlist || {}}
                 onSave={handleSaveWishlist}
               />
             )}
             {page === "santa" && (
               <MySecretSanta
-                group={group}
-                currentMember={currentMember}
-                matchMember={myMatchMember}
+                currentUser={user}
                 isAdmin={isAdmin}
+                group={group}
+                members={members}
                 pairings={pairings}
-                onNotify={notify}
+                onGoToGroups={() => navigateTo("groups")}
+                onAskAIForMatch={handleAskAIForMatch}
+                onGiftStatusChange={(step, receiverName) =>
+                  notify(`Gift status for ${receiverName}: ${step.icon} ${step.label}`, true)
+                }
               />
             )}
             {page === "ai" && (
-              <GiftAssistant budget={group.budget} currencySymbol={group.currencySymbol} />
+              <GiftAssistant
+                matchMember={myMatchMember}
+                budget={group.budget}
+                autoPrompt={aiAutoPrompt}
+                onAutoPromptUsed={() => setAiAutoPrompt("")}
+              />
             )}
             {page === "chat" && (
-              <AnonymousChat group={group} user={user} />
+              <AnonymousChat
+                groupId={group.group_id}
+                onMessageSent={(_, role) =>
+                  notify(`New anonymous message sent as ${role === "SANTA" ? "Santa" : "Receiver"}`, true)
+                }
+              />
             )}
             {page === "tracker" && (
               <GiftTrackerPage group={group} matchMember={myMatchMember} onNotify={notify} />
@@ -250,7 +512,13 @@ export default function App() {
               <Memories />
             )}
             {page === "notifications" && (
-              <Notifications items={INITIAL_NOTIFICATIONS} />
+              <Notifications
+                items={notifications}
+                onClear={() => {
+                  setNotifications([]);
+                  notify("Notifications cleared");
+                }}
+              />
             )}
             {page === "profile" && (
               <Profile user={user} onSaveUser={setUser} onNotify={notify} />
@@ -271,6 +539,28 @@ export default function App() {
               />
             )}
           </main>
+        </div>
+      )}
+
+      {showAuth && (
+        <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            {authMode === "register" ? (
+              <Register
+                onRegister={handleRegister}
+                onSwitchToLogin={() => setAuthMode("login")}
+                onCancel={() => setShowAuth(false)}
+              />
+            ) : (
+              <Login
+                initialName={user.name}
+                initialEmail={user.email}
+                onLogin={handleLogin}
+                onSwitchToRegister={() => setAuthMode("register")}
+                onCancel={() => setShowAuth(false)}
+              />
+            )}
+          </div>
         </div>
       )}
 

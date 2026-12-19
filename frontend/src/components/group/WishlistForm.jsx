@@ -34,6 +34,8 @@ export default function WishlistForm({ initialData = {}, onSave }) {
   const [alreadyOwned, setAlreadyOwned] = useState(
     initialData.alreadyOwned || "Keychain, basic plastic mug, phone stand"
   );
+  const [shippingCity, setShippingCity] = useState(initialData.shippingCity || "");
+  const [shippingNote, setShippingNote] = useState(initialData.shippingNote || "");
 
   const toggleColor = (c) => {
     setColors((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
@@ -73,7 +75,16 @@ export default function WishlistForm({ initialData = {}, onSave }) {
   };
 
   const handleSaveAll = () => {
-    onSave?.({ products, likes, dislikes, hobbies, colors, alreadyOwned });
+    onSave?.({
+      products,
+      likes,
+      dislikes,
+      hobbies,
+      colors,
+      alreadyOwned,
+      shippingCity: shippingCity.trim(),
+      shippingNote: shippingNote.trim(),
+    });
   };
 
   return (
@@ -176,6 +187,20 @@ export default function WishlistForm({ initialData = {}, onSave }) {
           value={alreadyOwned}
           onChange={(e) => setAlreadyOwned(e.target.value)}
           placeholder="e.g., Steel bottle, black cap, mouse pad"
+        />
+
+        <label>Shipping City (Private — for friends in different cities)</label>
+        <input
+          value={shippingCity}
+          onChange={(e) => setShippingCity(e.target.value)}
+          placeholder="e.g., Jaipur, Rajasthan"
+        />
+
+        <label>Delivery / Address Note (Shown ONLY to your assigned Santa)</label>
+        <input
+          value={shippingNote}
+          onChange={(e) => setShippingNote(e.target.value)}
+          placeholder="e.g., Hostel Block B, Room 204 (or leave blank to coordinate in chat)"
         />
 
         <button type="button" className="btn btn-gold btn-full" onClick={handleSaveAll}>

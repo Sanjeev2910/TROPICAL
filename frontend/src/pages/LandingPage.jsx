@@ -19,7 +19,7 @@ const FAQS = [
   },
 ];
 
-export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLogin }) {
+export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLogin, onSignUp }) {
   const [openFaq, setOpenFaq] = useState(0);
 
   const scrollTo = (id) => {
@@ -45,9 +45,14 @@ export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLo
             FAQ
           </button>
         </div>
-        <button className="btn btn-gold btn-sm" onClick={onLogin}>
-          Login
-        </button>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button className="btn btn-ghost btn-sm" onClick={onLogin}>
+            Login
+          </button>
+          <button className="btn btn-gold btn-sm" onClick={onSignUp || onLogin}>
+            Sign Up
+          </button>
+        </div>
       </header>
 
       {/* 2 & 3. Split Hero Section (l.jpeg inspired) */}

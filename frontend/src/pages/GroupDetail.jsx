@@ -181,6 +181,7 @@ export default function GroupDetail({
               members={members}
               exchangeDate={group?.exchangeDate}
               canManageRoles={canManageRoles}
+              isDrawn={Boolean(pairings)}
               onToggleCoAdmin={onToggleCoAdmin}
               onRemove={canManageRoles ? onRemoveMember : undefined}
             />

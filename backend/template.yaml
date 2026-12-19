@@ -172,6 +172,22 @@ Resources:
             Path: "/groups/{group_id}/draw"
             Method: post
 
+  HandleDropoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: draw.handle_dropout.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SecretSantaTable
+      Events:
+        HandleDropout:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SantaApi
+            Path: "/groups/{group_id}/dropout"
+            Method: post
+
   GetMyMatchFunction:
     Type: AWS::Serverless::Function
     Properties:

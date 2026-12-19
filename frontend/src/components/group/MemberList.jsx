@@ -2,6 +2,7 @@ export default function MemberList({
   members = [],
   exchangeDate = "2026-12-24",
   canManageRoles = true,
+  isDrawn = false,
   onToggleCoAdmin,
   onRemove,
 }) {
@@ -40,7 +41,17 @@ export default function MemberList({
                 </button>
               )}
               {role !== "ADMIN" && onRemove && (
-                <button className="remove-link" onClick={() => onRemove(m.name)}>✕</button>
+                <button
+                  className="remove-link"
+                  onClick={() => onRemove(m.name)}
+                  title={
+                    isDrawn
+                      ? "Handle late dropout without revealing matches"
+                      : "Remove member"
+                  }
+                >
+                  {isDrawn ? "Dropout" : "✕"}
+                </button>
               )}
             </div>
           </div>

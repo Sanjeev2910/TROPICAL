@@ -193,6 +193,17 @@ export default function MySecretSanta({
                   </div>
                 </div>
               )}
+              {(receiverObj.wishlist?.shippingCity || receiverObj.wishlist?.shippingNote) && (
+                <div className="rule-card" style={{ borderColor: "rgba(110,231,183,0.45)" }}>
+                  <div>
+                    <strong>📦 Private Delivery Info</strong>
+                    <div className="rule-desc">
+                      {receiverObj.wishlist.shippingCity || "City not specified"}
+                      {receiverObj.wishlist.shippingNote ? ` • ${receiverObj.wishlist.shippingNote}` : ""}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

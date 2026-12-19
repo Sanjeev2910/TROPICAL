@@ -1,4 +1,4 @@
-﻿import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { playUiTone } from "../../utils/uiSound";
 
 const NAV_TABS = [
@@ -114,9 +114,9 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
 
   return (
     <header className="lucent-topbar">
-      <button className="lucent-brand" onClick={() => go("home", "icon")} title="Back to Landing">
-        <span className="lucent-brand-dot">🎄</span>
-        <span>Secret Santa</span>
+      <button className="lucent-brand" onClick={() => go("home", "icon")} title="Back to Home">
+        <span className="lucent-brand-dot">🏠</span>
+        <span>Home</span>
       </button>
 
       <nav className="lucent-pill-scroll" aria-label="Primary navigation">

@@ -47,6 +47,11 @@ export const api = {
     request(`/groups/${groupId}/wishlist`, { method: "PUT", body: JSON.stringify(body) }),
   runDraw: (groupId) =>
     request(`/groups/${groupId}/draw`, { method: "POST" }),
+  handleDropout: (groupId, memberUserId) =>
+    request(`/groups/${groupId}/dropout`, {
+      method: "POST",
+      body: JSON.stringify({ member_user_id: memberUserId }),
+    }),
   getMyMatch: (groupId) =>
     request(`/groups/${groupId}/my-match`),
   getMessages: (groupId, threadId = "general") =>

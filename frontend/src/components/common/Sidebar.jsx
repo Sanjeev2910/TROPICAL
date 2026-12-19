@@ -35,8 +35,8 @@ export default function Sidebar({ active, isAdmin = false, onSelect, onGoHome })
   return (
     <aside className="dash-sidebar">
       <div className="sidebar-brand" onClick={onGoHome}>
-        <span>🎅</span>
-        <span>Secret Santa</span>
+        <span>🏠</span>
+        <span>Home</span>
       </div>
 
       <div className="sidebar-menu" style={{ maxHeight: "72vh", overflowY: "auto" }}>
