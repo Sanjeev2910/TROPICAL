@@ -5,7 +5,7 @@ Description: Secret Santa, Sorted - Serverless Backend (WeMakeDevs x AWS Winter 
 Globals:
   Function:
     Timeout: 15
-    Runtime: python3.12
+    Runtime: python3.13
     Environment:
       Variables:
         TABLE_NAME: !Ref SecretSantaTable
@@ -271,7 +271,12 @@ Resources:
       CodeUri: src/
       Handler: gifts.suggest_gifts.lambda_handler
       Timeout: 60
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
       Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SecretSantaTable
         - Statement:
             - Effect: Allow
               Action:

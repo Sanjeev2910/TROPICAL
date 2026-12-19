@@ -488,6 +488,7 @@ export default function App() {
             )}
             {page === "ai" && (
               <GiftAssistant
+                groupId={group.group_id}
                 matchMember={myMatchMember}
                 budget={group.budget}
                 autoPrompt={aiAutoPrompt}

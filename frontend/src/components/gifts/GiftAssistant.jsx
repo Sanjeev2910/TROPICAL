@@ -1,93 +1,71 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, isApiConfigured } from "../../services/api";
 
 const RELATIONSHIP_META = {
-  girlfriend: { label: "Girlfriend", icon: "ðŸ’", regex: /\b(girlfriend|gf|partner|wife|fiancee|crush|babe|lover)\b/i },
-  boyfriend: { label: "Boyfriend", icon: "ðŸ’™", regex: /\b(boyfriend|bf|husband|hubby|fiance)\b/i },
-  mom: { label: "Mom", icon: "ðŸ‘©", regex: /\b(mom|mother|maa|mummy|mama|ammi|aai)\b/i },
-  dad: { label: "Dad", icon: "ðŸ‘¨", regex: /\b(dad|father|papa|baba|abba|appa)\b/i },
-  sister: { label: "Sister", icon: "ðŸ‘§", regex: /\b(sister|sis|didi|behen|bhen)\b/i },
-  brother: { label: "Brother", icon: "ðŸ§‘", regex: /\b(brother|bro|bhai|bhaiya)\b/i },
-  friend: { label: "Friend", icon: "ðŸ¤", regex: /\b(friend|bestie|bestfriend|bff|buddy|mate|dost|yaar|colleague|coworker|roommate|classmate)\b/i },
-  relative: { label: "Relative", icon: "ðŸ¡", regex: /\b(relative|relatives|family|uncle|aunt|aunty|aunti|chacha|chachi|mama|mami|bua|fufa|grandma|grandpa|dadi|dada|nani|nana|cousin|teacher|sir|maam|mam|boss|kid|kids|child|niece|nephew)\b/i },
+  girlfriend: { label: "Girlfriend", icon: "💝", regex: /\b(girlfriend|gf|partner|wife|fiancee|crush|babe)\b/i },
+  boyfriend: { label: "Boyfriend", icon: "💙", regex: /\b(boyfriend|bf|husband|hubby|fiance)\b/i },
+  mom: { label: "Mom", icon: "👩", regex: /\b(mom|mother|maa|mummy|mama|ammi|aai)\b/i },
+  dad: { label: "Dad", icon: "👨", regex: /\b(dad|father|papa|baba|abba|appa)\b/i },
+  sister: { label: "Sister", icon: "👧", regex: /\b(sister|sis|didi|behen|bhen)\b/i },
+  brother: { label: "Brother", icon: "🧑", regex: /\b(brother|bro|bhai|bhaiya)\b/i },
+  friend: { label: "Friend", icon: "🤝", regex: /\b(friend|bestie|bestfriend|bff|buddy|mate|dost|yaar|colleague|coworker|roommate|classmate)\b/i },
+  relative: { label: "Relative", icon: "🏡", regex: /\b(relative|relatives|family|uncle|aunt|aunty|aunti|chacha|chachi|mami|bua|fufa|grandma|grandpa|dadi|dada|nani|nana|cousin|teacher|sir|maam|mam|boss|kid|kids|child|niece|nephew)\b/i },
 };
 
 const INTEREST_KEYWORDS = {
+  coding: /\b(code|coding|coder|program|programming|developer|software|cs)\b/i,
+  tech: /\b(tech|techie|gadget|gadgets|gaming|gamer|laptop|phone|earbud|earbuds|headphone|smart|usb|mouse)\b/i,
+  books: /\b(book|books|bookworm|read|reading|reader|novel|novels|manga|journal|diary|stationery|write|writing)\b/i,
+  fitness: /\b(fitness|fit|gym|workout|run|running|sport|sports|yoga|protein|health|cardio)\b/i,
+  creative: /\b(creative|art|artist|paint|painting|sketch|draw|craft|diy|decor|candle|candles|photo|photography)\b/i,
   jewelry: /\b(jewelry|jewellery|necklace|pendant|earring|earrings|bracelet|ring|gold|silver|aesthetic|cute)\b/i,
   skincare: /\b(skincare|skin|makeup|beauty|lipstick|gloss|perfume|fragrance|selfcare|self-care|spa)\b/i,
-  fitness: /\b(fitness|fit|gym|workout|run|running|sport|sports|yoga|protein|health|cardio)\b/i,
-  tech: /\b(tech|gadget|gadgets|code|coding|gaming|gamer|laptop|phone|earbud|earbuds|headphone|smart|usb)\b/i,
-  books: /\b(book|books|read|reading|novel|novels|manga|journal|diary|stationery|write|writing)\b/i,
-  creative: /\b(creative|art|artist|paint|painting|sketch|draw|craft|diy|decor|candle|candles|photo|photography)\b/i,
   foodie: /\b(coffee|chai|tea|chocolate|chocolates|sweet|sweets|snack|food|foodie|cook|cooking|baking|kitchen)\b/i,
-  travel: /\b(travel|trip|hike|hiking|bag|bags|backpack|music|song|songs|guitar)\b/i,
+  music: /\b(music|musical|song|songs|hear\s+song|playlist|spotify|singer|guitar|ukulele|earbud|earbuds|earphone|earphones|headphone|headphones|speaker|audio|vinyl|concert|band)\b/i,
+  travel: /\b(travel|trip|trips|hike|hiking|bag|bags|backpack|camping|roadtrip)\b/i,
 };
 
-// Curated trending Indian gifts with real product titles & tags for smart filtering
-const TRENDING_CATALOG = [
-  // Girlfriend
-  { title: "Minimalist Heart / Initial Pendant Necklace", category: "Trending Jewelry", relations: ["girlfriend", "sister"], tags: ["jewelry", "aesthetic"], estMin: 349, estMax: 699, reason: "Dainty everyday necklace that feels personal, romantic, and super trendy right now.", query: "minimalist heart initial pendant necklace women" },
-  { title: "Scented Soy Candle + Fairy Lights Gift Hamper", category: "Cozy Aesthetic", relations: ["girlfriend", "sister", "mom", "friend", "relative"], tags: ["creative", "skincare"], estMin: 399, estMax: 799, reason: "Creates a warm, cozy room vibe â€” one of the most-gifted aesthetic hampers under â‚¹1000.", query: "scented soy candle gift hamper fairy lights" },
-  { title: "Lip Gloss, Hand Cream & Satin Scrunchie Self-Care Box", category: "Beauty & Self-Care", relations: ["girlfriend", "sister", "friend"], tags: ["skincare", "jewelry"], estMin: 399, estMax: 749, reason: "Cute ready-to-gift self-care combo she can actually use every single day.", query: "self care gift hamper lip gloss scrunchie women" },
-  { title: "Mini Aesthetic Shoulder / Sling Bag", category: "Trending Fashion", relations: ["girlfriend", "sister"], tags: ["travel", "jewelry"], estMin: 599, estMax: 999, reason: "Chic everyday bag that pairs with college outfits, dates, and festive looks.", query: "minimalist women mini sling bag aesthetic" },
-  { title: "LED Photo Clip String Lights + Cute Desk Frame", category: "Memory Gift", relations: ["girlfriend", "friend", "sister", "boyfriend"], tags: ["creative", "travel"], estMin: 299, estMax: 599, reason: "Clip your favorite memories together for a heartfelt surprise without blowing the budget.", query: "led photo clip string lights gift" },
-  { title: "Personalized Name Mug + Ferrero / Chocolate Bouquet", category: "Sweet Surprise", relations: ["girlfriend", "boyfriend", "sister", "friend"], tags: ["foodie"], estMin: 449, estMax: 849, reason: "Classic romantic favorite combining a keepsake mug with everyone's favorite chocolates.", query: "chocolate gift hamper ceramic mug" },
-  { title: "Rose Crystal Touch Lamp (USB Rechargeable)", category: "Trending Decor", relations: ["girlfriend", "mom", "sister"], tags: ["creative", "tech"], estMin: 449, estMax: 899, reason: "Viral bedside glow lamp that casts pretty ambient patterns at night.", query: "crystal rose diamond touch table lamp" },
-
-  // Boyfriend
-  { title: "Minimalist Leather Wallet & Metal Keychain Gift Box", category: "Everyday Classic", relations: ["boyfriend", "dad", "brother"], tags: ["travel"], estMin: 449, estMax: 899, reason: "Practical everyday upgrade packed neatly in a ready-to-gift box.", query: "men leather wallet keychain gift box" },
-  { title: "Classic Minimal Dial Analog Wristwatch", category: "Trending Style", relations: ["boyfriend", "dad", "brother"], tags: ["jewelry"], estMin: 699, estMax: 1199, reason: "Clean timeless watch that elevates both casual and formal outfits.", query: "men minimalist analog watch leather strap" },
-  { title: "Long-Lasting Men's Perfume & Grooming Combo", category: "Grooming", relations: ["boyfriend", "brother", "dad"], tags: ["skincare"], estMin: 499, estMax: 999, reason: "Popular daily fragrance set that feels luxe while staying affordable.", query: "men perfume gift set combo india" },
-  { title: "Matte Black Vacuum Insulated Tumbler (750ml)", category: "Daily Utility", relations: ["boyfriend", "brother", "dad", "friend"], tags: ["fitness", "travel", "foodie"], estMin: 499, estMax: 899, reason: "Keeps coffee hot or gym water ice-cold for hours with a sleek matte look.", query: "matte black insulated steel tumbler bottle" },
-  { title: "Compact Crossbody Sling Bag (Everyday Carry)", category: "Trending Carry", relations: ["boyfriend", "brother", "friend"], tags: ["travel", "tech"], estMin: 549, estMax: 999, reason: "Fits phone, wallet, earbuds, and charger cleanly on trips or daily commutes.", query: "men crossbody sling bag everyday" },
-
-  // Mom
-  { title: "Handcrafted Ceramic Tea & Coffee Cup Set (Set of 4/6)", category: "Home & Tea Time", relations: ["mom", "relative"], tags: ["foodie", "creative"], estMin: 499, estMax: 899, reason: "Warm, classy upgrade for her morning chai and hosting guests.", query: "handcrafted ceramic tea cup set gift box" },
-  { title: "Elegant Floral Silk-Blend Dupatta / Stole", category: "Fashion", relations: ["mom", "sister", "relative"], tags: ["jewelry"], estMin: 499, estMax: 999, reason: "Graceful, lightweight ethnic accessory she can wear for family gatherings and winter outings.", query: "floral silk blend stole dupatta women gift" },
-  { title: "Ceramic Aromatherapy Diffuser + Lavender Oil Set", category: "Wellness", relations: ["mom", "relative", "girlfriend"], tags: ["skincare", "creative"], estMin: 399, estMax: 749, reason: "Relaxing spa-like scent that helps unwind after a busy day.", query: "ceramic aroma diffuser essential oil gift set" },
-  { title: "Personalized Wooden Family Photo Frame", category: "Memory Gift", relations: ["mom", "dad", "relative"], tags: ["creative"], estMin: 349, estMax: 699, reason: "Thoughtful emotional keepsake that brightens any living room wall or table.", query: "personalized wooden photo frame gift" },
-
-  // Dad
-  { title: "Leather Wallet & Reversible Belt Combo Gift Set", category: "Classic Combo", relations: ["dad", "boyfriend"], tags: ["travel"], estMin: 599, estMax: 1099, reason: "Timeless practical gift box that dads genuinely use every single day.", query: "men leather belt wallet combo gift box" },
-  { title: "Executive Hardcover Diary & Metal Pen Gift Set", category: "Desk Classic", relations: ["dad", "relative", "friend"], tags: ["books"], estMin: 349, estMax: 699, reason: "Clean, classy stationery set great for work notes and daily planning.", query: "executive diary metal pen gift set" },
-  { title: "Memory Foam Cushioned Home Slippers", category: "Comfort Pick", relations: ["dad", "mom", "relative"], tags: ["fitness"], estMin: 449, estMax: 799, reason: "Super comfy everyday footwear that feels genuinely caring and thoughtful.", query: "memory foam soft home slippers" },
-
-  // Sister
-  { title: "Pastel Hair Claw Clips & Satin Scrunchie Gift Box", category: "Trending Cute", relations: ["sister", "girlfriend", "friend"], tags: ["jewelry", "skincare"], estMin: 249, estMax: 499, reason: "Viral everyday hair accessories in soft pastel shades packed like a boutique box.", query: "pastel hair claw clips satin scrunchie gift box" },
-  { title: "Dainty Charm Bracelet / Gold-Tone Hoop Earrings", category: "Jewelry", relations: ["sister", "girlfriend"], tags: ["jewelry"], estMin: 299, estMax: 599, reason: "Minimal, trendy pieces that look way more expensive than they are.", query: "dainty charm bracelet hoop earrings women" },
-  { title: "Aesthetic Canvas Tote Bag + Pastel Gel Pen Set", category: "College & Daily", relations: ["sister", "friend"], tags: ["books", "creative", "travel"], estMin: 349, estMax: 649, reason: "Cute roomy tote for books, college, or cafe runs paired with smooth pastel pens.", query: "aesthetic canvas tote bag women" },
-
-  // Brother
-  { title: "RGB LED Strip Lights for Desk / Gaming Setup", category: "Desk & Gaming", relations: ["brother", "boyfriend", "friend"], tags: ["tech", "creative"], estMin: 299, estMax: 649, reason: "Instantly upgrades any bedroom, study table, or gaming setup vibe.", query: "rgb led strip light desk gaming room" },
-  { title: "Classic Cotton Cap + UV Sunglasses Combo", category: "Street Style", relations: ["brother", "boyfriend", "friend"], tags: ["travel", "fitness"], estMin: 399, estMax: 749, reason: "Easy everyday style combo for college, bike rides, and weekend outings.", query: "men cap sunglasses combo" },
-
-  // Friend / Universal
-  { title: "Trending Card Game (UNO Flip / Monopoly Deal)", category: "Fun & Hangout", relations: ["friend", "brother", "sister", "relative"], tags: ["creative"], estMin: 249, estMax: 499, reason: "Guaranteed laughs on hostel nights, family trips, and weekend hangouts.", query: "uno flip monopoly deal card game" },
-  { title: "Compact Portable Mini Bluetooth Speaker", category: "Trending Audio", relations: ["friend", "brother", "boyfriend"], tags: ["tech", "travel"], estMin: 499, estMax: 999, reason: "Punchy mini speaker perfect for rooms, picnics, and travel playlists.", query: "compact portable mini bluetooth speaker under 1000" },
-  { title: "Artisan Coffee & Dark Chocolate Gift Box", category: "Gourmet Treat", relations: ["friend", "mom", "dad", "relative", "girlfriend"], tags: ["foodie"], estMin: 349, estMax: 699, reason: "Crowd-pleasing festive box that feels thoughtful even if you're unsure of sizes.", query: "artisan coffee dark chocolate gift hamper" },
-  { title: "Mini Ceramic Desk Plant / Faux Succulent Trio", category: "Desk Aesthetic", relations: ["friend", "mom", "sister", "relative"], tags: ["creative", "books"], estMin: 299, estMax: 599, reason: "Zero-fuss greenery that brightens study desks, shelves, and office tables.", query: "mini ceramic succulent desk plant gift" },
-
-  // Fitness
-  { title: "Loop Resistance Bands Set (5 Tension Levels)", category: "Fitness Gear", relations: ["friend", "brother", "sister", "girlfriend", "boyfriend"], tags: ["fitness"], estMin: 249, estMax: 499, reason: "Lightweight home, hostel, or gym workout essential that fits in any bag.", query: "resistance bands set 5 levels workout" },
-  { title: "Leakproof Steel Gym Shaker / Sipper (700ml)", category: "Hydration", relations: ["friend", "brother", "boyfriend", "sister", "girlfriend"], tags: ["fitness"], estMin: 299, estMax: 599, reason: "Must-have daily workout bottle with sleek matte styling.", query: "steel gym shaker sipper bottle 700ml" },
-  { title: "Speed Jump Rope + Microfiber Gym Towel Combo", category: "Cardio Combo", relations: ["friend", "brother", "boyfriend", "sister"], tags: ["fitness"], estMin: 349, estMax: 649, reason: "Smart active combo for warmups, stamina, and daily fitness goals.", query: "speed jump rope microfiber gym towel" },
-  { title: "Anti-Slip Yoga & Home Workout Mat (6mm)", category: "Fitness Upgrade", relations: ["girlfriend", "mom", "sister", "friend", "dad"], tags: ["fitness"], estMin: 499, estMax: 949, reason: "Comfortable cushioned mat for yoga, stretching, and home workouts.", query: "anti slip yoga mat 6mm carry strap" },
-
-  // Tech / Books / Creative / Relatives
-  { title: "Magnetic Cable Organizer + Braided USB-C Cable", category: "Tech Gadget", relations: ["friend", "brother", "boyfriend"], tags: ["tech"], estMin: 299, estMax: 549, reason: "Solves messy desk wires instantly â€” super useful for students and coders.", query: "magnetic cable organizer braided usb c cable" },
-  { title: "Foldable Aluminum Phone & Tablet Stand", category: "Desk Tech", relations: ["friend", "dad", "brother", "boyfriend", "relative"], tags: ["tech"], estMin: 299, estMax: 549, reason: "Sturdy stand for video calls, study streams, and binge-watching.", query: "foldable aluminum phone tablet stand" },
-  { title: "Bestselling Paperback + Magnetic Bookmark Set", category: "Book Lover", relations: ["friend", "sister", "girlfriend", "mom"], tags: ["books"], estMin: 299, estMax: 549, reason: "Thoughtful personal gift with cozy reading charm.", query: "bestselling paperback book magnetic bookmarks" },
-  { title: "Rechargeable Clip-On Warm Book Reading Light", category: "Reading Gear", relations: ["friend", "sister", "dad", "mom"], tags: ["books", "tech"], estMin: 349, estMax: 599, reason: "Great for late-night reading without disturbing anyone else.", query: "rechargeable clip on book reading light" },
-  { title: "Watercolor Paint & Fine Brush Starter Kit", category: "Creative Art", relations: ["sister", "girlfriend", "friend", "relative"], tags: ["creative"], estMin: 349, estMax: 699, reason: "Complete creative starter box for sketching, painting, and relaxing.", query: "watercolor paint palette brush kit" },
-  { title: "Assorted Dry Fruits & Gourmet Chocolates Festive Box", category: "Family Favorite", relations: ["relative", "mom", "dad"], tags: ["foodie"], estMin: 449, estMax: 899, reason: "Safe, premium crowd-pleaser loved across every age group in Indian families.", query: "assorted dry fruits chocolate gift box festive" },
-  { title: "Soft Plush Fleece Throw Blanket", category: "Cozy Home", relations: ["relative", "mom", "dad", "girlfriend"], tags: ["creative"], estMin: 499, estMax: 949, reason: "Warm, cozy gift perfect for winters, movie nights, and family homes.", query: "soft plush fleece throw blanket winter" },
-  { title: "Insulated Thermal Steel Tea Flask Set", category: "Practical Gift", relations: ["relative", "dad", "mom"], tags: ["foodie", "travel"], estMin: 449, estMax: 899, reason: "Sleek vacuum flask set great for travel, morning walks, and family guests.", query: "insulated thermal steel flask gift set" },
+const GIFT_CATALOG = [
+  { title: "Minimalist Metal Desk Organizer", price: 350, tags: ["tech", "coding", "study", "desk", "books"], relations: ["friend", "brother", "boyfriend", "dad", "relative"], why: "Coding aur study setup ke liye useful" },
+  { title: "Magnetic Cable Organizer + Braided USB-C Cable", price: 399, tags: ["tech", "coding", "gaming"], relations: ["friend", "brother", "boyfriend"], why: "Keeps tech desk wires super neat" },
+  { title: "Wireless Mouse (Silent Click, Ergonomic)", price: 749, tags: ["tech", "coding", "gaming"], relations: ["friend", "brother", "boyfriend", "dad"], why: "Tech enthusiasts ke liye practical upgrade" },
+  { title: "Foldable Aluminum Phone & Tablet Stand", price: 399, tags: ["tech", "study", "travel"], relations: ["friend", "dad", "brother", "boyfriend", "relative"], why: "Handy for video calls, lectures & desk setup" },
+  { title: "RGB LED Strip Lights for Desk / Room", price: 499, tags: ["tech", "gaming", "creative"], relations: ["brother", "boyfriend", "friend", "sister"], why: "Trending ambient glow for gaming/study desks" },
+  { title: "Bestselling Paperback Book Bundle (2 Books)", price: 650, tags: ["books"], relations: ["friend", "sister", "girlfriend", "mom", "dad"], why: "Reading interest ke liye curated duo" },
+  { title: "Rechargeable Clip-On Warm Book Light", price: 399, tags: ["books"], relations: ["friend", "sister", "dad", "mom"], why: "Perfect for cozy late-night reading" },
+  { title: "Hardcover Dotted Journal + Pastel Brush Pens", price: 349, tags: ["books", "creative"], relations: ["sister", "girlfriend", "friend"], why: "Great for journaling, sketching & notes" },
+  { title: "Watercolor Paint & Fine Brush Starter Kit", price: 499, tags: ["creative"], relations: ["sister", "girlfriend", "friend", "relative"], why: "Complete starter kit for creative artists" },
+  { title: "Loop Resistance Bands Set (5 Levels)", price: 349, tags: ["fitness"], relations: ["friend", "brother", "sister", "girlfriend", "boyfriend"], why: "Portable gym & hostel workout essential" },
+  { title: "Spotify Custom Song Acrylic Plaque (Scannable Code)", price: 399, tags: ["music", "aesthetic", "personalized"], relations: ["girlfriend", "boyfriend", "friend", "sister"], why: "Trending personalized song plaque — scan to play their favorite track!" },
+  { title: "Hard-Shell Earbuds & Cable Organizer Pouch", price: 299, tags: ["music", "tech", "travel"], relations: ["friend", "brother", "boyfriend", "girlfriend", "sister"], why: "Keeps earphones and cables safe and tangle-free" },
+  { title: "Aesthetic Vinyl / Retro Music Wall Poster Set", price: 349, tags: ["music", "creative", "decor"], relations: ["friend", "brother", "sister", "girlfriend", "boyfriend"], why: "Cool room decor vibe for true music fans" },
+  { title: "Pocket Mini Bluetooth Speaker (Retro Wireless)", price: 499, tags: ["music", "tech", "travel"], relations: ["friend", "girlfriend", "boyfriend", "brother", "sister"], why: "Compact wireless speaker for songs anywhere under ₹500" },
+  { title: "Wired Bass In-Ear Earphones (with Mic)", price: 449, tags: ["music", "tech"], relations: ["friend", "brother", "boyfriend", "girlfriend", "sister"], why: "Crisp everyday sound for playlists, calls & travel" },
+  { title: "Wireless Bluetooth Earbuds / Neckband", price: 899, tags: ["music", "tech", "fitness"], relations: ["friend", "brother", "boyfriend", "girlfriend", "sister"], why: "Great wireless upgrade for non-stop music lovers" },
+  { title: "Mini 8-Key Kalimba Thumb Piano", price: 799, tags: ["music", "creative"], relations: ["girlfriend", "friend", "sister", "boyfriend"], why: "Unique soothing mini instrument anyone can play in minutes" },
+  { title: "Compact Portable Mini Bluetooth Speaker (Pro Bass)", price: 749, tags: ["music", "tech"], relations: ["friend", "brother", "boyfriend"], why: "Punchy bass speaker for room sessions and hangouts" },
+  { title: "Leakproof Steel Gym Shaker / Sipper (700ml)", price: 449, tags: ["fitness"], relations: ["friend", "brother", "boyfriend", "sister", "girlfriend"], why: "Sleek daily workout hydration bottle" },
+  { title: "Speed Jump Rope + Microfiber Gym Towel", price: 499, tags: ["fitness"], relations: ["friend", "brother", "boyfriend"], why: "Smart cardio combo for fitness lovers" },
+  { title: "Anti-Slip Yoga & Workout Mat (6mm)", price: 799, tags: ["fitness"], relations: ["girlfriend", "mom", "sister", "friend", "dad"], why: "Cushioned mat for stretching & home workouts" },
+  { title: "Minimalist Heart / Initial Pendant Necklace", price: 499, tags: ["jewelry"], relations: ["girlfriend", "sister"], why: "Trending dainty jewelry that feels personal" },
+  { title: "Scented Soy Candle + Fairy Lights Gift Hamper", price: 649, tags: ["creative", "skincare"], relations: ["girlfriend", "sister", "mom", "friend", "relative"], why: "Cozy aesthetic room vibe hamper" },
+  { title: "Lip Gloss, Hand Cream & Satin Scrunchie Box", price: 549, tags: ["skincare", "jewelry"], relations: ["girlfriend", "sister", "friend"], why: "Cute ready-to-gift self-care combo" },
+  { title: "Pastel Hair Claw Clips & Scrunchie Gift Box", price: 349, tags: ["jewelry", "skincare"], relations: ["sister", "girlfriend", "friend"], why: "Viral everyday pastel accessory box" },
+  { title: "Minimalist Leather Wallet & Keychain Gift Box", price: 599, tags: ["travel"], relations: ["boyfriend", "dad", "brother"], why: "Classic daily essential in a gift box" },
+  { title: "Insulated Thermal Steel Coffee / Chai Mug", price: 399, tags: ["foodie"], relations: ["friend", "mom", "dad", "boyfriend", "girlfriend", "relative"], why: "Keeps coffee or chai warm through winter" },
+  { title: "Handcrafted Ceramic Chai Kulhads (Set of 2)", price: 320, tags: ["foodie"], relations: ["mom", "relative", "friend"], why: "Festive Indian artisan pick under budget" },
+  { title: "Artisan Coffee & Dark Chocolate Gift Box", price: 499, tags: ["foodie"], relations: ["friend", "mom", "dad", "relative", "girlfriend"], why: "Crowd-pleasing gourmet festive box" },
+  { title: "Handcrafted Ceramic Tea & Coffee Cup Set", price: 699, tags: ["foodie"], relations: ["mom", "relative"], why: "Classy upgrade for morning chai & hosting" },
+  { title: "Aromatherapy Diffuser + Lavender Oil Set", price: 599, tags: ["skincare", "creative"], relations: ["mom", "relative", "girlfriend"], why: "Relaxing home-spa wellness gift" },
+  { title: "Trending Card Game (UNO Flip / Monopoly Deal)", price: 349, tags: ["creative", "travel"], relations: ["friend", "brother", "sister", "relative"], why: "Guaranteed laughs on hangouts & trips" },
+  { title: "Assorted Dry Fruits & Chocolate Festive Box", price: 699, tags: ["foodie"], relations: ["relative", "mom", "dad"], why: "Safe premium favorite for every age group" },
 ];
 
 function extractBudget(text, fallbackBudget) {
   const patterns = [
-    /(?:â‚¹|rs\.?|inr|budget|under|below|within|upto|up\s+to|max)\s*[:-]?\s*(\d{2,5})/i,
-    /(\d{2,5})\s*(?:rs\.?|inr|rupees?|â‚¹)/i,
+    /(?:budget|price|limit|spend|under|below|within|upto|up\s+to|max)\s*(?:is|of|around|about|at|to|=|:|-)?\s*(?:₹|rs\.?|inr|rupees?)?\s*(\d{2,5})/i,
+    /(?:₹|rs\.?|inr)\s*[:-]?\s*(\d{2,5})/i,
+    /(\d{2,5})\s*(?:rs\.?|inr|rupees?|₹)/i,
   ];
   for (const re of patterns) {
     const match = text.match(re);
@@ -113,52 +91,148 @@ function detectOccasion(text) {
   const t = text.toLowerCase();
   if (/birthday|bday|b'day/.test(t)) return "Birthday";
   if (/anniversary/.test(t)) return "Anniversary";
-  if (/christmas|secret santa|xmas|holiday/.test(t)) return "Secret Santa / Christmas";
+  if (/christmas|secret santa|xmas|holiday/.test(t)) return "Secret Santa";
   if (/valentine/.test(t)) return "Valentine's";
-  if (/diwali|festive|festival|rakhi|rakshabandhan/.test(t)) return "Festive";
-  if (/farewell|graduation/.test(t)) return "Farewell / Milestone";
+  if (/diwali|festive|festival|rakhi/.test(t)) return "Festive";
   return "";
 }
 
-function recommendGifts({ relationship, interests, budget, dislikes }) {
-  const dislikedWords = String(dislikes || "")
-    .toLowerCase()
+function splitList(str) {
+  return String(str || "")
     .split(",")
-    .map((w) => w.trim())
-    .filter((w) => w.length > 2);
-
-  const scored = TRENDING_CATALOG.map((item) => {
-    const text = `${item.title} ${item.category} ${item.reason}`.toLowerCase();
-    if (dislikedWords.some((w) => text.includes(w))) return { item, score: -100 };
-
-    let score = 0;
-    if (relationship && item.relations.includes(relationship)) score += 5;
-    interests.forEach((tag) => {
-      if (item.tags.includes(tag)) score += 4;
-    });
-    if (item.estMin <= budget) score += 2;
-    if (item.estMax <= budget) score += 1;
-    // Slight bonus if nothing matched so friendly universal gifts appear
-    if (!relationship && interests.length === 0 && item.relations.includes("friend")) score += 2;
-
-    return { item, score };
-  })
-    .filter((x) => x.score >= 0 && x.item.estMin <= budget)
-    .sort((a, b) => b.score - a.score);
-
-  const top = (scored.length > 0 ? scored : TRENDING_CATALOG.map((item) => ({ item, score: 0 })))
-    .slice(0, 4)
-    .map(({ item }) => ({
-      ...item,
-      estMin: Math.min(budget, item.estMin),
-      estMax: Math.min(budget, item.estMax),
-    }));
-
-  return top;
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
-export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = "", onAutoPromptUsed }) {
+function buildLocalAnalysis({ prompt, relationship, interests, hobbies, dislikes, wishlist, ageRange, occasion, budget, receiverName }) {
+  const dislikedWords = [
+    ...splitList(dislikes),
+    ...splitList(wishlist?.dislikes),
+    ...splitList(wishlist?.alreadyOwned),
+  ]
+    .map((w) => w.toLowerCase())
+    .filter((w) => w.length > 2);
+
+  const signal = [
+    prompt,
+    relationship || "",
+    interests.join(" "),
+    hobbies,
+    wishlist?.likes || "",
+    wishlist?.hobbies || "",
+    (wishlist?.products || []).map((p) => p.title).join(" "),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const isMaleHint = /\b(him|his|he|boy|men|man|male|boyfriend|bf|brother|bro|dad|father|papa)\b/i.test(prompt);
+  const isFemaleHint = /\b(her|she|girl|women|woman|female|girlfriend|gf|sister|sis|mom|mother)\b/i.test(prompt);
+  const feminineOnly = /\b(scrunchie|hair claw|lip gloss|pendant|necklace|earring|dupatta|stole)\b/i;
+
+  const explicitInterests = detectInterests(prompt);
+  const activeInterests = explicitInterests.length ? explicitInterests : interests;
+
+  let scored = GIFT_CATALOG.map((item) => {
+    const hay = `${item.title} ${item.why} ${item.tags.join(" ")}`.toLowerCase();
+    if (dislikedWords.some((w) => hay.includes(w))) return null;
+    if (item.price > budget) return null;
+    if (isMaleHint && !isFemaleHint && feminineOnly.test(item.title)) return null;
+
+    let score = 50;
+    const matched = [];
+    for (const tag of item.tags) {
+      if (activeInterests.includes(tag) || new RegExp(`\\b${tag}\\b`, "i").test(signal)) {
+        score += 24;
+        matched.push(tag);
+      }
+    }
+    if (relationship && item.relations.includes(relationship)) score += 10;
+    if (ageRange && /(18|19|20|21|22|college|teen)/i.test(ageRange)) {
+      if (item.tags.some((t) => ["tech", "coding", "fitness", "jewelry", "creative", "music"].includes(t))) {
+        score += 4;
+      }
+    }
+    return {
+      ...item,
+      score: Math.min(99, score),
+      why: matched.length ? `Matches ${matched.slice(0, 2).join(", ")} — ${item.why}` : item.why,
+    };
+  }).filter(Boolean);
+
+  if (scored.length === 0) {
+    scored = [...GIFT_CATALOG]
+      .sort((a, b) => a.price - b.price)
+      .slice(0, 3)
+      .map((it) => ({ ...it, price: Math.min(budget, it.price), score: 72 }));
+  }
+
+  scored.sort((a, b) => b.score - a.score || b.price - a.price);
+  const top = scored.slice(0, 4);
+  const ranked = top.map((it, idx) => ({
+    rank: idx + 1,
+    title: it.title,
+    price: it.price,
+    why: it.why,
+    score: it.score,
+    query: it.title,
+  }));
+
+  const bestOverall = ranked[0];
+  const bestBudget = [...ranked].sort((a, b) => a.price - b.price)[0];
+  const mostPersonalized = [...ranked].sort((a, b) => b.score - a.score || a.price - b.price)[0];
+
+  let giftCombination = null;
+  for (let i = 0; i < top.length && !giftCombination; i++) {
+    for (let j = i + 1; j < top.length; j++) {
+      const total = top[i].price + top[j].price;
+      if (total <= budget) {
+        giftCombination = {
+          title: `${top[i].title} + ${top[j].title}`,
+          total_price: total,
+          items: [top[i].title, top[j].title],
+          why: `Pairs two top-ranked picks strictly inside ₹${budget}.`,
+        };
+        break;
+      }
+    }
+  }
+  if (!giftCombination) {
+    giftCombination = {
+      title: `${bestOverall.title} + Handwritten Festive Card`,
+      total_price: bestOverall.price,
+      items: [bestOverall.title, "Festive Wrap & Card"],
+      why: `Stays strictly inside ₹${budget} with a personal touch.`,
+    };
+  }
+
+  const label = receiverName || (relationship ? RELATIONSHIP_META[relationship]?.label : "you");
+  const hint = interests[0] || splitList(hobbies)[0] || "thoughtful surprises";
+  const giftMessage = `Happy ${occasion || "Secret Santa"}, ${label}! Picked something special inspired by your love for ${hint} — hope it brings a big smile and cozy festive vibes! 🎄✨`;
+
+  return {
+    ranked_recommendations: ranked,
+    best_overall: { title: bestOverall.title, price: bestOverall.price, why: bestOverall.why },
+    best_budget: { title: bestBudget.title, price: bestBudget.price, why: bestBudget.why },
+    most_personalized: { title: mostPersonalized.title, price: mostPersonalized.price, why: mostPersonalized.why },
+    gift_combination: giftCombination,
+    gift_message: giftMessage,
+  };
+}
+
+export default function GiftAssistant({
+  groupId = "",
+  matchMember,
+  budget = 800,
+  autoPrompt = "",
+  onAutoPromptUsed,
+}) {
   const [input, setInput] = useState("");
+  const [showPrefs, setShowPrefs] = useState(false);
+  const [ageRange, setAgeRange] = useState("");
+  const [hobbies, setHobbies] = useState(matchMember?.wishlist?.hobbies || "");
+  const [dislikes, setDislikes] = useState(matchMember?.wishlist?.dislikes || "");
+  const [occasionInput, setOccasionInput] = useState("Secret Santa");
+
   const [context, setContext] = useState({
     relationship: null,
     interests: [],
@@ -168,20 +242,21 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Hi! I'm your AI Gift Agent ðŸŽ Tell me who you're gifting (girlfriend, mom, sister, friend, dad, relative...), the occasion, what they like, and your budget â€” I'll suggest trending gift ideas right away!",
-      gifts: [],
+      text: "Hi! I'm your AI Gift Ranking Agent 🎁 Tell me who you're gifting (girlfriend, mom, sister, friend, dad, relative...), their hobbies, and your budget — I'll return a ranked table, Best Overall / Budget / Personalized picks, a combo, and a ready-to-send gift message!",
+      analysis: null,
       engine: "",
     },
   ]);
   const [savedTitles, setSavedTitles] = useState([]);
+  const [copiedIdx, setCopiedIdx] = useState(null);
   const [loading, setLoading] = useState(false);
   const chatEndRef = useRef(null);
 
   const profile = useMemo(
     () => ({
-      name: matchMember?.name || "your recipient",
+      name: matchMember?.name || "",
       interests: matchMember?.interests || [],
-      dislikes: matchMember?.wishlist?.dislikes || "",
+      wishlist: matchMember?.wishlist || {},
     }),
     [matchMember]
   );
@@ -197,12 +272,18 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
     setMessages([
       {
         role: "assistant",
-        text: "Fresh start! Who are you buying a gift for today, what's the occasion, and what's your budget?",
-        gifts: [],
+        text: "Fresh start! Explain who you want to gift, their interests/hobbies, and your budget.",
+        analysis: null,
         engine: "",
       },
     ]);
     setInput("");
+  };
+
+  const copyMessage = (text, idx) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 1800);
   };
 
   const sendPrompt = async (rawPrompt) => {
@@ -214,11 +295,17 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
     const newBudget = extractBudget(cleanPrompt, null);
     const newOccasion = detectOccasion(cleanPrompt);
 
+    const isNewQuestion = Boolean(newRelation && newRelation !== context.relationship);
     const nextContext = {
       relationship: newRelation || context.relationship,
-      interests: Array.from(new Set([...context.interests, ...newInterests])),
-      occasion: newOccasion || context.occasion,
-      budget: newBudget || context.budget || budget || 800,
+      interests:
+        isNewQuestion && newInterests.length > 0
+          ? newInterests
+          : newInterests.length > 0 && newRelation
+            ? newInterests
+            : Array.from(new Set([...(isNewQuestion ? [] : context.interests), ...newInterests])),
+      occasion: newOccasion || (isNewQuestion ? "Secret Santa" : context.occasion || occasionInput || "Secret Santa"),
+      budget: newBudget || (isNewQuestion ? budget || 800 : context.budget || budget || 800),
     };
 
     setContext(nextContext);
@@ -227,60 +314,77 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
     setLoading(true);
     scrollToEnd();
 
-    let gifts = recommendGifts({
-      relationship: nextContext.relationship,
-      interests: nextContext.interests,
-      budget: nextContext.budget,
-      dislikes: profile.dislikes,
-    });
-
     const relLabel = nextContext.relationship
       ? RELATIONSHIP_META[nextContext.relationship]?.label
-      : "your recipient";
-    const interestNote =
-      nextContext.interests.length > 0
-        ? ` focused on ${nextContext.interests.join(", ")}`
-        : "";
-    const occasionNote = nextContext.occasion ? ` for ${nextContext.occasion}` : "";
+      : profile.name || "your recipient";
+    const effectiveReceiverName = nextContext.relationship ? relLabel : profile.name || relLabel;
 
-    let replyText = `Here are ${gifts.length} trending gift picks for **${relLabel}**${occasionNote}${interestNote} under **â‚¹${nextContext.budget}**! You can tell me more (like their hobbies, favorite color, or a new budget) to refine these further.`;
-    let engine = "AI Gift Agent (Trending Picks)";
+    const effectiveInterests = nextContext.relationship
+      ? nextContext.interests
+      : nextContext.interests.length
+        ? nextContext.interests
+        : profile.interests.map((x) => x.toLowerCase());
+
+    let analysis = buildLocalAnalysis({
+      prompt: cleanPrompt,
+      relationship: nextContext.relationship,
+      interests: effectiveInterests,
+      hobbies: nextContext.relationship ? "" : hobbies,
+      dislikes: nextContext.relationship ? "" : dislikes,
+      wishlist: nextContext.relationship ? {} : profile.wishlist,
+      ageRange,
+      occasion: nextContext.occasion,
+      budget: nextContext.budget,
+      receiverName: effectiveReceiverName,
+    });
+    let engine = "AI Gift Ranker (Local Engine)";
+    let replyText = `Analyzed preferences for ${relLabel} (${nextContext.occasion}, budget ≤ ₹${nextContext.budget}). Here's your ranked breakdown!`;
 
     if (isApiConfigured) {
       try {
         const data = await api.suggestGifts({
+          group_id: groupId,
           prompt: cleanPrompt,
-          receiver_name: relLabel,
+          receiver_name: profile.name || relLabel,
           relationship: nextContext.relationship || "",
           occasion: nextContext.occasion,
+          age_range: ageRange.trim(),
           interests: nextContext.interests.length ? nextContext.interests : profile.interests,
-          dislikes: profile.dislikes,
+          hobbies: splitList(hobbies),
+          dislikes: splitList(dislikes),
+          wishlist: profile.wishlist,
           budget_inr: nextContext.budget,
           history: messages.filter((m) => m.role === "user").map((m) => m.text),
         });
         if (data.engine === "strands-agents") {
           engine = "AWS Strands Agents";
+        } else if (data.engine === "amazon-bedrock") {
+          engine = "Amazon Bedrock (Nova Lite)";
+        } else {
+          engine = "AWS Lambda Smart Ranker";
         }
-        if (typeof data.suggestions === "string" && data.suggestions.trim()) {
-          replyText = data.suggestions.trim();
-        } else if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-          gifts = data.suggestions.map((s) => ({
-            category: s.category || "Trending Pick",
-            title: s.title,
-            reason: s.reason || `Trending ${relLabel.toLowerCase()} gift under â‚¹${nextContext.budget}.`,
-            estMin: Math.min(nextContext.budget, Math.max(99, Math.round((s.price || nextContext.budget) * 0.8))),
-            estMax: Math.min(nextContext.budget, s.price || nextContext.budget),
-            query: s.title,
-          }));
+        if (Array.isArray(data.ranked_recommendations) && data.ranked_recommendations.length > 0) {
+          analysis = {
+            ranked_recommendations: data.ranked_recommendations,
+            best_overall: data.best_overall || analysis.best_overall,
+            best_budget: data.best_budget || analysis.best_budget,
+            most_personalized: data.most_personalized || analysis.most_personalized,
+            gift_combination: data.gift_combination || analysis.gift_combination,
+            gift_message: data.gift_message || analysis.gift_message,
+            raw_ai_note: data.raw_ai_note || "",
+          };
+        }
+        if (data.preferences_loaded_from_db) {
+          replyText += " (Loaded receiver's private wishlist from DynamoDB.)";
         }
       } catch {
-        // Keep trending local picks if backend isn't connected
+        // Keep local ranked analysis if backend isn't reachable
       }
     }
 
     setMessages((prev) => [
       ...prev,
-      { role: "assistant", text: replyText, gifts, engine, budget: nextContext.budget },
+      { role: "assistant", text: replyText, analysis, engine, budget: nextContext.budget },
     ]);
     setLoading(false);
     scrollToEnd();
@@ -311,30 +415,89 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-      {/* Header & Input */}
       <div className="emerald-card" style={{ padding: "24px" }}>
         <div className="card-head-row" style={{ flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
           <div>
-            <div className="pill-badge" style={{ marginBottom: "8px" }}>âœ¨ Conversational AI Gift Agent</div>
+            <div className="pill-badge" style={{ marginBottom: "8px" }}>✨ Ranked AI Gift Agent</div>
             <h1 className="dash-title" style={{ fontSize: "1.9rem", marginBottom: "4px" }}>
-              Find Trending Gifts for <span style={{ color: "var(--gold)" }}>Anyone</span>
+              Personalized <span style={{ color: "var(--gold)" }}>Gift Ranking</span> for Anyone
             </h1>
             <p className="panel-sub" style={{ marginBottom: 0 }}>
-              Girlfriend, Mom, Dad, Sister, Brother, Best Friend, or Relatives â€” explain your
-              situation and budget, and keep chatting to refine!
+              Analyzes interests, hobbies, dislikes, wishlist, occasion &amp; budget — returns ranked
+              picks, best combo, and a personalized card message.
             </p>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
             {savedTitles.length > 0 && (
-              <span className="status-badge">â¤ï¸ Saved: {savedTitles.length}</span>
+              <span className="status-badge">❤️ Saved: {savedTitles.length}</span>
             )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowPrefs((v) => !v)}
+            >
+              {showPrefs ? "Hide Details" : "⚙️ Receiver Details"}
+            </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
-              ðŸ”„ New Chat
+              🔄 New Chat
             </button>
           </div>
         </div>
 
-        {/* Active Conversation Memory Pills */}
+        {/* Optional Structured Preference Inputs */}
+        {showPrefs && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gap: "10px",
+              padding: "12px",
+              marginBottom: "14px",
+              borderRadius: "12px",
+              background: "var(--card-dark)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <div>
+              <label>Occasion</label>
+              <input
+                value={occasionInput}
+                onChange={(e) => setOccasionInput(e.target.value)}
+                placeholder="Secret Santa, Birthday..."
+                style={{ marginBottom: 0 }}
+              />
+            </div>
+            <div>
+              <label>Age Range (optional)</label>
+              <input
+                value={ageRange}
+                onChange={(e) => setAgeRange(e.target.value)}
+                placeholder="e.g. 18-22 (college)"
+                style={{ marginBottom: 0 }}
+              />
+            </div>
+            <div>
+              <label>Hobbies</label>
+              <input
+                value={hobbies}
+                onChange={(e) => setHobbies(e.target.value)}
+                placeholder="Coding, reading, gym..."
+                style={{ marginBottom: 0 }}
+              />
+            </div>
+            <div>
+              <label>Dislikes (Avoid)</label>
+              <input
+                value={dislikes}
+                onChange={(e) => setDislikes(e.target.value)}
+                placeholder="Perfume, neon colors..."
+                style={{ marginBottom: 0 }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Active Context Pills */}
         {(context.relationship || context.interests.length > 0 || context.occasion) && (
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "14px" }}>
             {context.relationship && (
@@ -342,13 +505,12 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
                 {RELATIONSHIP_META[context.relationship]?.icon} For: {RELATIONSHIP_META[context.relationship]?.label}
               </span>
             )}
-            {context.occasion && <span className="status-badge">ðŸŽ‰ {context.occasion}</span>}
+            {context.occasion && <span className="status-badge">🎉 {context.occasion}</span>}
+            {ageRange && <span className="status-badge">🎂 {ageRange}</span>}
             {context.interests.map((tag) => (
-              <span className="status-badge pending" key={tag}>
-                #{tag}
-              </span>
+              <span className="status-badge pending" key={tag}>#{tag}</span>
             ))}
-            <span className="status-badge">ðŸ’° â‰¤ â‚¹{context.budget}</span>
+            <span className="status-badge">💰 ≤ ₹{context.budget}</span>
           </div>
         )}
 
@@ -357,8 +519,8 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: "14px",
-            maxHeight: "520px",
+            gap: "16px",
+            maxHeight: "560px",
             overflowY: "auto",
             paddingRight: "4px",
             marginBottom: "14px",
@@ -383,68 +545,127 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
                   padding: "12px 14px",
                   fontSize: "0.93rem",
                   lineHeight: 1.5,
-                  whiteSpace: "pre-wrap",
                 }}
               >
                 {msg.role === "assistant" && msg.engine && (
                   <div style={{ fontSize: "0.72rem", color: "var(--gold)", marginBottom: "4px", fontWeight: 600 }}>
-                    âœ¨ {msg.engine}
+                    ✨ {msg.engine}
                   </div>
                 )}
-                {msg.text.replace(/\*\*/g, "")}
+                {msg.text}
               </div>
 
-              {msg.gifts && msg.gifts.length > 0 && (
-                <div
-                  style={{
-                    width: "100%",
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                    gap: "10px",
-                  }}
-                >
-                  {msg.gifts.map((item) => {
-                    const isSaved = savedTitles.includes(item.title);
-                    const amazonUrl = `https://www.amazon.in/s?k=${encodeURIComponent(item.query)}`;
-                    const flipkartUrl = `https://www.flipkart.com/search?q=${encodeURIComponent(item.query)}`;
+              {msg.analysis && (
+                <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "12px" }}>
+                  {/* 1. Ranked Table */}
+                  <div style={{ overflowX: "auto", borderRadius: "12px", border: "1px solid var(--border)" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+                      <thead>
+                        <tr style={{ background: "rgba(246,201,94,0.1)", color: "var(--gold-soft)", textAlign: "left" }}>
+                          <th style={{ padding: "10px 12px" }}>#</th>
+                          <th style={{ padding: "10px 12px" }}>Recommendation</th>
+                          <th style={{ padding: "10px 12px" }}>Budget</th>
+                          <th style={{ padding: "10px 12px" }}>Why</th>
+                          <th style={{ padding: "10px 12px" }}>Links</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {msg.analysis.ranked_recommendations.map((item) => {
+                          const isSaved = savedTitles.includes(item.title);
+                          const q = encodeURIComponent(item.query || item.title);
+                          return (
+                            <tr key={`${idx}-${item.title}`} style={{ borderTop: "1px solid var(--border)" }}>
+                              <td style={{ padding: "10px 12px", fontWeight: 700, color: "var(--gold)" }}>
+                                #{item.rank}
+                              </td>
+                              <td style={{ padding: "10px 12px", fontWeight: 600 }}>
+                                {item.title}{" "}
+                                <button
+                                  type="button"
+                                  className="heart-btn"
+                                  onClick={() => toggleSave(item.title)}
+                                  title="Save gift"
+                                  style={{ marginLeft: "4px" }}
+                                >
+                                  {isSaved ? "❤️" : "🤍"}
+                                </button>
+                              </td>
+                              <td style={{ padding: "10px 12px", whiteSpace: "nowrap" }}>
+                                <span className="price-pill">₹{item.price}</span>
+                              </td>
+                              <td style={{ padding: "10px 12px", color: "var(--muted)" }}>{item.why}</td>
+                              <td style={{ padding: "10px 12px", whiteSpace: "nowrap" }}>
+                                <a className="idea-link" href={`https://www.amazon.in/s?k=${q}`} target="_blank" rel="noreferrer">
+                                  Amazon ↗
+                                </a>
+                                {" • "}
+                                <a className="idea-link" href={`https://www.flipkart.com/search?q=${q}`} target="_blank" rel="noreferrer">
+                                  Flipkart ↗
+                                </a>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
 
-                    return (
-                      <div className="ai-gift-card" key={`${idx}-${item.title}`}>
-                        <div className="ai-gift-top">
-                          <span className="status-badge">{item.category}</span>
+                  {/* 2. Best Overall / Best Budget / Most Personalized */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
+                    {[
+                      { badge: "🏆 Best Overall", item: msg.analysis.best_overall },
+                      { badge: "💰 Best Budget", item: msg.analysis.best_budget },
+                      { badge: "🎯 Most Personalized", item: msg.analysis.most_personalized },
+                    ].map(({ badge, item }) =>
+                      item ? (
+                        <div className="ai-gift-card" key={badge}>
+                          <span className="status-badge">{badge}</span>
+                          <div className="ai-gift-title" style={{ fontSize: "0.93rem" }}>{item.title}</div>
+                          <div className="rule-desc" style={{ margin: 0 }}>{item.why}</div>
+                          <span className="price-pill" style={{ alignSelf: "flex-start" }}>₹{item.price}</span>
+                        </div>
+                      ) : null
+                    )}
+                  </div>
+
+                  {/* 3. Gift Combination + Personalized Card Message */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "10px" }}>
+                    {msg.analysis.gift_combination && (
+                      <div className="rule-card" style={{ flexDirection: "column", alignItems: "flex-start", gap: "6px", padding: "12px 14px", marginBottom: 0 }}>
+                        <div className="card-head-row" style={{ width: "100%" }}>
+                          <span className="status-badge">🎁 Gift Combination</span>
+                          <span className="price-pill">₹{msg.analysis.gift_combination.total_price}</span>
+                        </div>
+                        <strong style={{ fontSize: "0.92rem" }}>{msg.analysis.gift_combination.title}</strong>
+                        <span className="rule-desc">{msg.analysis.gift_combination.why}</span>
+                      </div>
+                    )}
+
+                    {msg.analysis.gift_message && (
+                      <div className="rule-card" style={{ flexDirection: "column", alignItems: "flex-start", gap: "6px", padding: "12px 14px", marginBottom: 0 }}>
+                        <div className="card-head-row" style={{ width: "100%" }}>
+                          <span className="status-badge pending">💌 Personalized Gift Message</span>
                           <button
                             type="button"
-                            className="heart-btn"
-                            onClick={() => toggleSave(item.title)}
-                            title="Save gift"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => copyMessage(msg.analysis.gift_message, idx)}
                           >
-                            {isSaved ? "â¤ï¸" : "ðŸ¤"}
+                            {copiedIdx === idx ? "✅ Copied!" : "📋 Copy"}
                           </button>
                         </div>
-
-                        <div className="ai-gift-title" style={{ fontSize: "0.95rem" }}>
-                          {item.title}
-                        </div>
-                        <p className="rule-desc" style={{ margin: 0 }}>{item.reason}</p>
-
-                        <div className="rule-card" style={{ margin: "4px 0", padding: "6px 10px" }}>
-                          <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
-                            Est. price (verify live)
-                          </span>
-                          <span className="price-pill">â‚¹{item.estMin}â€“â‚¹{item.estMax}</span>
-                        </div>
-
-                        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                          <a className="idea-link" href={amazonUrl} target="_blank" rel="noreferrer">
-                            Check Amazon.in â†—
-                          </a>
-                          <a className="idea-link" href={flipkartUrl} target="_blank" rel="noreferrer">
-                            Check Flipkart â†—
-                          </a>
-                        </div>
+                        <span style={{ fontSize: "0.88rem", lineHeight: 1.45, fontStyle: "italic" }}>
+                          &ldquo;{msg.analysis.gift_message}&rdquo;
+                        </span>
                       </div>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  {msg.analysis.raw_ai_note && (
+                    <div className="rule-card" style={{ flexDirection: "column", alignItems: "flex-start", padding: "10px 14px", whiteSpace: "pre-wrap" }}>
+                      <span className="status-badge">🤖 AI Note</span>
+                      <span style={{ fontSize: "0.86rem" }}>{msg.analysis.raw_ai_note}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -457,16 +678,16 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Explain your situation... e.g. 'birthday gift for girlfriend under 1000' or 'she loves jewelry & candles'"
+            placeholder="Explain your situation... e.g. 'college friend who loves coding and reading, budget 800'"
             style={{ flex: 1, minWidth: "240px", marginBottom: 0, padding: "13px 16px" }}
           />
           <button type="submit" className="btn btn-gold" disabled={loading}>
-            {loading ? "Thinking..." : "âœ¨ Ask AI"}
+            {loading ? "Ranking..." : "✨ Ask AI"}
           </button>
         </form>
 
         <p style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: "10px", marginBottom: 0 }}>
-          ðŸ’¡ Prices are <strong>estimated ranges only</strong> â€” always verify live prices on Amazon.in.
+          💡 Prices are <strong>estimated ranges only</strong> — always verify live prices on Amazon.in / Flipkart.
         </p>
       </div>
     </div>
