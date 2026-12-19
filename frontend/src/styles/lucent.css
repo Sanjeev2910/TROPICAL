@@ -1,4 +1,4 @@
-﻿/* Lucent-style Emerald Glass Backdrop + Stretchy Pill Animation (preserves Emerald + Warm Gold palette) */
+/* Lucent-style Emerald Glass Backdrop + Stretchy Pill Animation (preserves Emerald + Warm Gold palette) */
 .lucent-shell {
   position: relative;
   min-height: 100vh;
@@ -62,15 +62,14 @@
   padding: 7px 14px;
   border: none;
   border-radius: 999px;
-  background: rgba(246, 201, 94, 0.12);
+  background: transparent;
   color: #f6c95e;
   font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease;
 }
-.lucent-brand:hover { background: rgba(246, 201, 94, 0.2); transform: scale(1.03); }
+.lucent-brand:hover { background: transparent; transform: none; }
 
 .lucent-pill-scroll {
   flex: 1;
