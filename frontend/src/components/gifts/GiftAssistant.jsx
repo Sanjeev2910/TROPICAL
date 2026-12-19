@@ -598,10 +598,6 @@ export default function GiftAssistant({
                                 <a className="idea-link" href={`https://www.amazon.in/s?k=${q}`} target="_blank" rel="noreferrer">
                                   Amazon ↗
                                 </a>
-                                {" • "}
-                                <a className="idea-link" href={`https://www.flipkart.com/search?q=${q}`} target="_blank" rel="noreferrer">
-                                  Flipkart ↗
-                                </a>
                               </td>
                             </tr>
                           );
@@ -687,7 +683,7 @@ export default function GiftAssistant({
         </form>
 
         <p style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: "10px", marginBottom: 0 }}>
-          💡 Prices are <strong>estimated ranges only</strong> — always verify live prices on Amazon.in / Flipkart.
+          💡 Prices are <strong>estimated ranges only</strong> — always verify live prices on Amazon.in.
         </p>
       </div>
     </div>
