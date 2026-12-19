@@ -564,3 +564,52 @@
   background: linear-gradient(135deg, #f6c95e, #d4a135);
   color: #092118;
 }
+
+/* ===== Grouped Section Sub-Tabs ===== */
+.lucent-nav-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.lucent-nav-wrap .lucent-topbar {
+  margin-bottom: 0;
+}
+
+.lucent-subbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(7, 22, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(18px);
+  animation: lucentFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lucent-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #b7d7c8;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.22s ease, color 0.22s ease, transform 0.2s ease;
+}
+.lucent-subtab:hover {
+  color: #f6c95e;
+  background: rgba(246, 201, 94, 0.1);
+}
+.lucent-subtab.is-active {
+  background: linear-gradient(135deg, rgba(246, 201, 94, 0.94), rgba(212, 161, 53, 0.92));
+  color: #092118;
+  box-shadow: 0 4px 14px rgba(246, 201, 94, 0.28);
+}

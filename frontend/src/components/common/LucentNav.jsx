@@ -1,23 +1,36 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+﻿import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playUiTone } from "../../utils/uiSound";
 
 const NAV_TABS = [
-  { id: "overview", label: "Overview", icon: "grid" },
-  { id: "explore", label: "Explore", icon: "globe" },
-  { id: "groups", label: "My Groups", icon: "users" },
-  { id: "create", label: "Create", icon: "plus" },
-  { id: "wishlist", label: "Wishlist", icon: "heart" },
-  { id: "santa", label: "Secret Santa", icon: "gift" },
-  { id: "ai", label: "AI Gifts", icon: "spark" },
-  { id: "chat", label: "Chat", icon: "chat" },
-  { id: "tracker", label: "Tracker", icon: "box" },
-  { id: "missions", label: "Missions", icon: "target" },
-  { id: "memories", label: "Memories", icon: "camera" },
+  { id: "overview", label: "Overview", icon: "grid", match: ["overview", "explore"] },
+  { id: "groups", label: "My Groups", icon: "users", match: ["groups", "create"] },
+  { id: "wishlist", label: "Wishlist", icon: "heart", match: ["wishlist"] },
+  { id: "santa", label: "Secret Santa", icon: "gift", match: ["santa"] },
+  { id: "ai", label: "AI Gifts", icon: "spark", match: ["ai"] },
+  { id: "chat", label: "Chat", icon: "chat", match: ["chat"] },
+  { id: "tracker", label: "Tracker", icon: "box", match: ["tracker", "missions", "memories"] },
 ];
+
+const SUB_TABS = {
+  overview: [
+    { id: "overview", label: "Overview", icon: "grid" },
+    { id: "explore", label: "Explore", icon: "globe" },
+  ],
+  groups: [
+    { id: "groups", label: "My Groups", icon: "users" },
+    { id: "create", label: "Create Group", icon: "plus" },
+  ],
+  tracker: [
+    { id: "tracker", label: "Gift Tracker", icon: "box" },
+    { id: "missions", label: "Missions", icon: "target" },
+    { id: "memories", label: "Memories", icon: "camera" },
+  ],
+};
 
 function Icon({ name, size = 16 }) {
   const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
   switch (name) {
+    case "home": return <svg {...p}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></svg>;
     case "grid": return <svg {...p}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
     case "globe": return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>;
     case "users": return <svg {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
@@ -49,6 +62,9 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
   const [animating, setAnimating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const activeParent = NAV_TABS.find((t) => t.match.includes(page))?.id || null;
+  const subTabs = activeParent ? SUB_TABS[activeParent] || null : null;
+
   const go = (id, type = "tab") => {
     playUiTone(type);
     setMenuOpen(false);
@@ -57,9 +73,7 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
 
   useEffect(() => {
     const closeOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
-      }
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
     };
     document.addEventListener("mousedown", closeOutside);
     return () => document.removeEventListener("mousedown", closeOutside);
@@ -68,7 +82,7 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
   useLayoutEffect(() => {
     const box = trackRef.current;
     const pill = pillRef.current;
-    const target = itemRefs.current[page];
+    const target = activeParent ? itemRefs.current[activeParent] : null;
     if (!box || !pill || !target) {
       if (pill) pill.style.opacity = "0";
       return;
@@ -113,96 +127,113 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
     };
     prevClipRef.current = nextClip;
     target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-  }, [page]);
+  }, [activeParent]);
 
   const profileActive = page === "profile" || page === "settings" || page === "help";
 
   return (
-    <header className="lucent-topbar">
-      <button className="lucent-brand" onClick={() => go("home", "icon")} title="Back to Home">
-        <span className="lucent-brand-dot">🏠</span>
-        <span>Home</span>
-      </button>
+    <div className="lucent-nav-wrap">
+      <header className="lucent-topbar">
+        <button className="lucent-brand" onClick={() => go("home", "icon")} title="Go to Home">
+          <Icon name="home" size={15} />
+          <span>Home</span>
+        </button>
 
-      <nav className="lucent-pill-scroll" aria-label="Primary navigation">
-        <div className="lucent-pill-track" ref={trackRef}>
-          <div
-            ref={pillRef}
-            className={`lucent-sliding-pill ${animating ? "is-stretching" : ""}`}
-            aria-hidden="true"
-          />
-          {NAV_TABS.map((tab) => (
+        <nav className="lucent-pill-scroll" aria-label="Primary navigation">
+          <div className="lucent-pill-track" ref={trackRef}>
+            <div
+              ref={pillRef}
+              className={`lucent-sliding-pill ${animating ? "is-stretching" : ""}`}
+              aria-hidden="true"
+            />
+            {NAV_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                ref={(el) => { itemRefs.current[tab.id] = el; }}
+                className={`lucent-tab ${activeParent === tab.id ? "is-active" : ""}`}
+                onClick={() => go(tab.id, "tab")}
+              >
+                <Icon name={tab.icon} size={15} />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        <div className="lucent-icon-group">
+          <button
+            className="lucent-icon-btn"
+            onClick={onToggleMute}
+            title={muted ? "Unmute UI Sound" : "Mute UI Sound"}
+          >
+            <Icon name={muted ? "volOff" : "volOn"} size={16} />
+          </button>
+
+          <button
+            className={`lucent-icon-btn ${page === "notifications" ? "is-active" : ""}`}
+            onClick={() => go("notifications", "icon")}
+            title="Notifications"
+          >
+            <Icon name="bell" size={16} />
+          </button>
+
+          {isAdmin && (
             <button
-              key={tab.id}
-              ref={(el) => { itemRefs.current[tab.id] = el; }}
-              className={`lucent-tab ${page === tab.id ? "is-active" : ""}`}
-              onClick={() => go(tab.id, "tab")}
+              className={`lucent-icon-btn ${page === "admin" ? "is-active" : ""}`}
+              onClick={() => go("admin", "icon")}
+              title="Admin Dashboard"
             >
-              <Icon name={tab.icon} size={15} />
-              <span>{tab.label}</span>
+              <Icon name="shield" size={16} />
+            </button>
+          )}
+
+          <div className="lucent-profile-wrap" ref={menuRef}>
+            <button
+              className={`lucent-avatar-btn ${profileActive || menuOpen ? "is-active" : ""}`}
+              onClick={() => { playUiTone("icon"); setMenuOpen((o) => !o); }}
+              title="Profile, Settings & Help"
+            >
+              {(user?.name || "H").charAt(0).toUpperCase()}
+            </button>
+
+            {menuOpen && (
+              <div className="lucent-profile-menu" role="menu">
+                <div className="lucent-menu-head">
+                  <strong>{user?.name || "Himanshu"}</strong>
+                  <span>{user?.email || "host@college.edu"}</span>
+                </div>
+                <button className={`lucent-menu-item ${page === "profile" ? "is-active" : ""}`} onClick={() => go("profile", "icon")}>
+                  <Icon name="user" size={15} />
+                  <span>My Profile</span>
+                </button>
+                <button className={`lucent-menu-item ${page === "settings" ? "is-active" : ""}`} onClick={() => go("settings", "icon")}>
+                  <Icon name="settings" size={15} />
+                  <span>Settings</span>
+                </button>
+                <button className={`lucent-menu-item ${page === "help" ? "is-active" : ""}`} onClick={() => go("help", "icon")}>
+                  <Icon name="help" size={15} />
+                  <span>Help & Support</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {subTabs && (
+        <div className="lucent-subbar" role="tablist" aria-label="Section tabs">
+          {subTabs.map((sub) => (
+            <button
+              key={sub.id}
+              className={`lucent-subtab ${page === sub.id ? "is-active" : ""}`}
+              onClick={() => go(sub.id, "tab")}
+            >
+              <Icon name={sub.icon} size={14} />
+              <span>{sub.label}</span>
             </button>
           ))}
         </div>
-      </nav>
-
-      <div className="lucent-icon-group">
-        <button
-          className="lucent-icon-btn"
-          onClick={onToggleMute}
-          title={muted ? "Unmute UI Sound" : "Mute UI Sound"}
-        >
-          <Icon name={muted ? "volOff" : "volOn"} size={16} />
-        </button>
-
-        <button
-          className={`lucent-icon-btn ${page === "notifications" ? "is-active" : ""}`}
-          onClick={() => go("notifications", "icon")}
-          title="Notifications"
-        >
-          <Icon name="bell" size={16} />
-        </button>
-
-        {isAdmin && (
-          <button
-            className={`lucent-icon-btn ${page === "admin" ? "is-active" : ""}`}
-            onClick={() => go("admin", "icon")}
-            title="Admin Dashboard"
-          >
-            <Icon name="shield" size={16} />
-          </button>
-        )}
-
-        <div className="lucent-profile-wrap" ref={menuRef}>
-          <button
-            className={`lucent-avatar-btn ${profileActive || menuOpen ? "is-active" : ""}`}
-            onClick={() => { playUiTone("icon"); setMenuOpen((o) => !o); }}
-            title="Profile, Settings & Help"
-          >
-            {(user?.name || "H").charAt(0).toUpperCase()}
-          </button>
-
-          {menuOpen && (
-            <div className="lucent-profile-menu" role="menu">
-              <div className="lucent-menu-head">
-                <strong>{user?.name || "Himanshu"}</strong>
-                <span>{user?.email || "host@college.edu"}</span>
-              </div>
-              <button className={`lucent-menu-item ${page === "profile" ? "is-active" : ""}`} onClick={() => go("profile", "icon")}>
-                <Icon name="user" size={15} />
-                <span>My Profile</span>
-              </button>
-              <button className={`lucent-menu-item ${page === "settings" ? "is-active" : ""}`} onClick={() => go("settings", "icon")}>
-                <Icon name="settings" size={15} />
-                <span>Settings</span>
-              </button>
-              <button className={`lucent-menu-item ${page === "help" ? "is-active" : ""}`} onClick={() => go("help", "icon")}>
-                <Icon name="help" size={15} />
-                <span>Help & Support</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
+      )}
+    </div>
   );
 }

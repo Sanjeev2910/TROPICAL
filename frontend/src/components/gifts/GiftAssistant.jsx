@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { api, isApiConfigured } from "../../services/api";
 
 const RELATIONSHIP_META = {
-  girlfriend: { label: "Girlfriend", icon: "💝", regex: /\b(girlfriend|gf|partner|wife|fiancee|crush|babe|lover)\b/i },
-  boyfriend: { label: "Boyfriend", icon: "💙", regex: /\b(boyfriend|bf|husband|hubby|fiance)\b/i },
-  mom: { label: "Mom", icon: "👩", regex: /\b(mom|mother|maa|mummy|mama|ammi|aai)\b/i },
-  dad: { label: "Dad", icon: "👨", regex: /\b(dad|father|papa|baba|abba|appa)\b/i },
-  sister: { label: "Sister", icon: "👧", regex: /\b(sister|sis|didi|behen|bhen)\b/i },
-  brother: { label: "Brother", icon: "🧑", regex: /\b(brother|bro|bhai|bhaiya)\b/i },
-  friend: { label: "Friend", icon: "🤝", regex: /\b(friend|bestie|bestfriend|bff|buddy|mate|dost|yaar|colleague|coworker|roommate|classmate)\b/i },
-  relative: { label: "Relative", icon: "🏡", regex: /\b(relative|relatives|family|uncle|aunt|aunty|aunti|chacha|chachi|mama|mami|bua|fufa|grandma|grandpa|dadi|dada|nani|nana|cousin|teacher|sir|maam|mam|boss|kid|kids|child|niece|nephew)\b/i },
+  girlfriend: { label: "Girlfriend", icon: "ðŸ’", regex: /\b(girlfriend|gf|partner|wife|fiancee|crush|babe|lover)\b/i },
+  boyfriend: { label: "Boyfriend", icon: "ðŸ’™", regex: /\b(boyfriend|bf|husband|hubby|fiance)\b/i },
+  mom: { label: "Mom", icon: "ðŸ‘©", regex: /\b(mom|mother|maa|mummy|mama|ammi|aai)\b/i },
+  dad: { label: "Dad", icon: "ðŸ‘¨", regex: /\b(dad|father|papa|baba|abba|appa)\b/i },
+  sister: { label: "Sister", icon: "ðŸ‘§", regex: /\b(sister|sis|didi|behen|bhen)\b/i },
+  brother: { label: "Brother", icon: "ðŸ§‘", regex: /\b(brother|bro|bhai|bhaiya)\b/i },
+  friend: { label: "Friend", icon: "ðŸ¤", regex: /\b(friend|bestie|bestfriend|bff|buddy|mate|dost|yaar|colleague|coworker|roommate|classmate)\b/i },
+  relative: { label: "Relative", icon: "ðŸ¡", regex: /\b(relative|relatives|family|uncle|aunt|aunty|aunti|chacha|chachi|mama|mami|bua|fufa|grandma|grandpa|dadi|dada|nani|nana|cousin|teacher|sir|maam|mam|boss|kid|kids|child|niece|nephew)\b/i },
 };
 
 const INTEREST_KEYWORDS = {
@@ -27,7 +27,7 @@ const INTEREST_KEYWORDS = {
 const TRENDING_CATALOG = [
   // Girlfriend
   { title: "Minimalist Heart / Initial Pendant Necklace", category: "Trending Jewelry", relations: ["girlfriend", "sister"], tags: ["jewelry", "aesthetic"], estMin: 349, estMax: 699, reason: "Dainty everyday necklace that feels personal, romantic, and super trendy right now.", query: "minimalist heart initial pendant necklace women" },
-  { title: "Scented Soy Candle + Fairy Lights Gift Hamper", category: "Cozy Aesthetic", relations: ["girlfriend", "sister", "mom", "friend", "relative"], tags: ["creative", "skincare"], estMin: 399, estMax: 799, reason: "Creates a warm, cozy room vibe — one of the most-gifted aesthetic hampers under ₹1000.", query: "scented soy candle gift hamper fairy lights" },
+  { title: "Scented Soy Candle + Fairy Lights Gift Hamper", category: "Cozy Aesthetic", relations: ["girlfriend", "sister", "mom", "friend", "relative"], tags: ["creative", "skincare"], estMin: 399, estMax: 799, reason: "Creates a warm, cozy room vibe â€” one of the most-gifted aesthetic hampers under â‚¹1000.", query: "scented soy candle gift hamper fairy lights" },
   { title: "Lip Gloss, Hand Cream & Satin Scrunchie Self-Care Box", category: "Beauty & Self-Care", relations: ["girlfriend", "sister", "friend"], tags: ["skincare", "jewelry"], estMin: 399, estMax: 749, reason: "Cute ready-to-gift self-care combo she can actually use every single day.", query: "self care gift hamper lip gloss scrunchie women" },
   { title: "Mini Aesthetic Shoulder / Sling Bag", category: "Trending Fashion", relations: ["girlfriend", "sister"], tags: ["travel", "jewelry"], estMin: 599, estMax: 999, reason: "Chic everyday bag that pairs with college outfits, dates, and festive looks.", query: "minimalist women mini sling bag aesthetic" },
   { title: "LED Photo Clip String Lights + Cute Desk Frame", category: "Memory Gift", relations: ["girlfriend", "friend", "sister", "boyfriend"], tags: ["creative", "travel"], estMin: 299, estMax: 599, reason: "Clip your favorite memories together for a heartfelt surprise without blowing the budget.", query: "led photo clip string lights gift" },
@@ -74,7 +74,7 @@ const TRENDING_CATALOG = [
   { title: "Anti-Slip Yoga & Home Workout Mat (6mm)", category: "Fitness Upgrade", relations: ["girlfriend", "mom", "sister", "friend", "dad"], tags: ["fitness"], estMin: 499, estMax: 949, reason: "Comfortable cushioned mat for yoga, stretching, and home workouts.", query: "anti slip yoga mat 6mm carry strap" },
 
   // Tech / Books / Creative / Relatives
-  { title: "Magnetic Cable Organizer + Braided USB-C Cable", category: "Tech Gadget", relations: ["friend", "brother", "boyfriend"], tags: ["tech"], estMin: 299, estMax: 549, reason: "Solves messy desk wires instantly — super useful for students and coders.", query: "magnetic cable organizer braided usb c cable" },
+  { title: "Magnetic Cable Organizer + Braided USB-C Cable", category: "Tech Gadget", relations: ["friend", "brother", "boyfriend"], tags: ["tech"], estMin: 299, estMax: 549, reason: "Solves messy desk wires instantly â€” super useful for students and coders.", query: "magnetic cable organizer braided usb c cable" },
   { title: "Foldable Aluminum Phone & Tablet Stand", category: "Desk Tech", relations: ["friend", "dad", "brother", "boyfriend", "relative"], tags: ["tech"], estMin: 299, estMax: 549, reason: "Sturdy stand for video calls, study streams, and binge-watching.", query: "foldable aluminum phone tablet stand" },
   { title: "Bestselling Paperback + Magnetic Bookmark Set", category: "Book Lover", relations: ["friend", "sister", "girlfriend", "mom"], tags: ["books"], estMin: 299, estMax: 549, reason: "Thoughtful personal gift with cozy reading charm.", query: "bestselling paperback book magnetic bookmarks" },
   { title: "Rechargeable Clip-On Warm Book Reading Light", category: "Reading Gear", relations: ["friend", "sister", "dad", "mom"], tags: ["books", "tech"], estMin: 349, estMax: 599, reason: "Great for late-night reading without disturbing anyone else.", query: "rechargeable clip on book reading light" },
@@ -86,8 +86,8 @@ const TRENDING_CATALOG = [
 
 function extractBudget(text, fallbackBudget) {
   const patterns = [
-    /(?:₹|rs\.?|inr|budget|under|below|within|upto|up\s+to|max)\s*[:-]?\s*(\d{2,5})/i,
-    /(\d{2,5})\s*(?:rs\.?|inr|rupees?|₹)/i,
+    /(?:â‚¹|rs\.?|inr|budget|under|below|within|upto|up\s+to|max)\s*[:-]?\s*(\d{2,5})/i,
+    /(\d{2,5})\s*(?:rs\.?|inr|rupees?|â‚¹)/i,
   ];
   for (const re of patterns) {
     const match = text.match(re);
@@ -168,7 +168,7 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Hi! I'm your AI Gift Agent 🎁 Tell me who you're gifting (girlfriend, mom, sister, friend, dad, relative...), the occasion, what they like, and your budget — I'll suggest trending gift ideas right away!",
+      text: "Hi! I'm your AI Gift Agent ðŸŽ Tell me who you're gifting (girlfriend, mom, sister, friend, dad, relative...), the occasion, what they like, and your budget â€” I'll suggest trending gift ideas right away!",
       gifts: [],
       engine: "",
     },
@@ -243,7 +243,7 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
         : "";
     const occasionNote = nextContext.occasion ? ` for ${nextContext.occasion}` : "";
 
-    let replyText = `Here are ${gifts.length} trending gift picks for **${relLabel}**${occasionNote}${interestNote} under **₹${nextContext.budget}**! You can tell me more (like their hobbies, favorite color, or a new budget) to refine these further.`;
+    let replyText = `Here are ${gifts.length} trending gift picks for **${relLabel}**${occasionNote}${interestNote} under **â‚¹${nextContext.budget}**! You can tell me more (like their hobbies, favorite color, or a new budget) to refine these further.`;
     let engine = "AI Gift Agent (Trending Picks)";
 
     if (isApiConfigured) {
@@ -267,7 +267,7 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
           gifts = data.suggestions.map((s) => ({
             category: s.category || "Trending Pick",
             title: s.title,
-            reason: s.reason || `Trending ${relLabel.toLowerCase()} gift under ₹${nextContext.budget}.`,
+            reason: s.reason || `Trending ${relLabel.toLowerCase()} gift under â‚¹${nextContext.budget}.`,
             estMin: Math.min(nextContext.budget, Math.max(99, Math.round((s.price || nextContext.budget) * 0.8))),
             estMax: Math.min(nextContext.budget, s.price || nextContext.budget),
             query: s.title,
@@ -315,21 +315,21 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
       <div className="emerald-card" style={{ padding: "24px" }}>
         <div className="card-head-row" style={{ flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
           <div>
-            <div className="pill-badge" style={{ marginBottom: "8px" }}>✨ Conversational AI Gift Agent</div>
+            <div className="pill-badge" style={{ marginBottom: "8px" }}>âœ¨ Conversational AI Gift Agent</div>
             <h1 className="dash-title" style={{ fontSize: "1.9rem", marginBottom: "4px" }}>
               Find Trending Gifts for <span style={{ color: "var(--gold)" }}>Anyone</span>
             </h1>
             <p className="panel-sub" style={{ marginBottom: 0 }}>
-              Girlfriend, Mom, Dad, Sister, Brother, Best Friend, or Relatives — explain your
+              Girlfriend, Mom, Dad, Sister, Brother, Best Friend, or Relatives â€” explain your
               situation and budget, and keep chatting to refine!
             </p>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
             {savedTitles.length > 0 && (
-              <span className="status-badge">❤️ Saved: {savedTitles.length}</span>
+              <span className="status-badge">â¤ï¸ Saved: {savedTitles.length}</span>
             )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
-              🔄 New Chat
+              ðŸ”„ New Chat
             </button>
           </div>
         </div>
@@ -342,13 +342,13 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
                 {RELATIONSHIP_META[context.relationship]?.icon} For: {RELATIONSHIP_META[context.relationship]?.label}
               </span>
             )}
-            {context.occasion && <span className="status-badge">🎉 {context.occasion}</span>}
+            {context.occasion && <span className="status-badge">ðŸŽ‰ {context.occasion}</span>}
             {context.interests.map((tag) => (
               <span className="status-badge pending" key={tag}>
                 #{tag}
               </span>
             ))}
-            <span className="status-badge">💰 ≤ ₹{context.budget}</span>
+            <span className="status-badge">ðŸ’° â‰¤ â‚¹{context.budget}</span>
           </div>
         )}
 
@@ -388,7 +388,7 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
               >
                 {msg.role === "assistant" && msg.engine && (
                   <div style={{ fontSize: "0.72rem", color: "var(--gold)", marginBottom: "4px", fontWeight: 600 }}>
-                    ✨ {msg.engine}
+                    âœ¨ {msg.engine}
                   </div>
                 )}
                 {msg.text.replace(/\*\*/g, "")}
@@ -418,7 +418,7 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
                             onClick={() => toggleSave(item.title)}
                             title="Save gift"
                           >
-                            {isSaved ? "❤️" : "🤍"}
+                            {isSaved ? "â¤ï¸" : "ðŸ¤"}
                           </button>
                         </div>
 
@@ -431,15 +431,15 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
                           <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
                             Est. price (verify live)
                           </span>
-                          <span className="price-pill">₹{item.estMin}–₹{item.estMax}</span>
+                          <span className="price-pill">â‚¹{item.estMin}â€“â‚¹{item.estMax}</span>
                         </div>
 
                         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                           <a className="idea-link" href={amazonUrl} target="_blank" rel="noreferrer">
-                            Check Amazon.in ↗
+                            Check Amazon.in â†—
                           </a>
                           <a className="idea-link" href={flipkartUrl} target="_blank" rel="noreferrer">
-                            Check Flipkart ↗
+                            Check Flipkart â†—
                           </a>
                         </div>
                       </div>
@@ -461,12 +461,12 @@ export default function GiftAssistant({ matchMember, budget = 800, autoPrompt = 
             style={{ flex: 1, minWidth: "240px", marginBottom: 0, padding: "13px 16px" }}
           />
           <button type="submit" className="btn btn-gold" disabled={loading}>
-            {loading ? "Thinking..." : "✨ Ask AI"}
+            {loading ? "Thinking..." : "âœ¨ Ask AI"}
           </button>
         </form>
 
         <p style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: "10px", marginBottom: 0 }}>
-          💡 Prices are <strong>estimated ranges only</strong> — always verify live prices on Amazon.in / Flipkart.
+          ðŸ’¡ Prices are <strong>estimated ranges only</strong> â€” always verify live prices on Amazon.in.
         </p>
       </div>
     </div>
