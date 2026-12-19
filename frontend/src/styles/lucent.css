@@ -1,0 +1,184 @@
+﻿/* Lucent-style Emerald Glass Backdrop + Stretchy Pill Animation (preserves Emerald + Warm Gold palette) */
+.lucent-shell {
+  position: relative;
+  min-height: 100vh;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(22, 110, 78, 0.42), transparent 42%),
+    radial-gradient(circle at 82% 18%, rgba(246, 201, 94, 0.16), transparent 36%),
+    radial-gradient(circle at 50% 88%, rgba(15, 76, 54, 0.55), transparent 50%),
+    linear-gradient(145deg, #06140f 0%, #0b241b 45%, #071912 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+.lucent-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 25% 35%, rgba(64, 178, 128, 0.14) 0%, transparent 28%),
+    radial-gradient(circle at 75% 65%, rgba(28, 120, 84, 0.18) 0%, transparent 34%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  z-index: 0;
+}
+
+.lucent-frame {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  border-radius: 26px;
+  padding: 16px 20px 26px;
+  background: rgba(9, 28, 21, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.lucent-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: rgba(7, 22, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(18px);
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+}
+
+.lucent-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(246, 201, 94, 0.12);
+  color: #f6c95e;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.lucent-brand:hover { background: rgba(246, 201, 94, 0.2); transform: scale(1.03); }
+
+.lucent-pill-scroll {
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lucent-pill-scroll::-webkit-scrollbar { display: none; }
+
+.lucent-pill-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  min-width: max-content;
+}
+
+.lucent-sliding-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(135deg, rgba(246, 201, 94, 0.94), rgba(212, 161, 53, 0.92));
+  box-shadow: 0 4px 18px rgba(246, 201, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: filter 0.25s ease;
+}
+.lucent-sliding-pill.is-stretching { filter: brightness(1.08); }
+
+.lucent-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: none;
+  border-radius: 99px;
+  background: transparent;
+  color: #b7d7c8;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s ease, transform 0.2s ease;
+}
+.lucent-tab:hover { color: #f6c95e; }
+.lucent-tab.is-active { color: #092118; }
+
+.lucent-icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lucent-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cde6da;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+}
+.lucent-icon-btn:hover {
+  transform: translateY(-1px) scale(1.06);
+  background: rgba(246, 201, 94, 0.16);
+  color: #f6c95e;
+}
+.lucent-icon-btn.is-active {
+  background: linear-gradient(135deg, #f6c95e, #d4a135);
+  color: #092118;
+  border-color: transparent;
+  box-shadow: 0 0 18px rgba(246, 201, 94, 0.42);
+  transform: scale(1.05);
+}
+
+.lucent-avatar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(246, 201, 94, 0.65);
+  background: linear-gradient(135deg, #1b5c43, #0e3325);
+  color: #f6c95e;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.lucent-avatar-btn:hover { transform: scale(1.07); }
+
+/* Smooth Lucent page reveal */
+.lucent-page-enter {
+  animation: lucentFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lucentFadeUp {
+  0% { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@media (max-width: 900px) {
+  .lucent-shell { padding: 10px; }
+  .lucent-frame { border-radius: 18px; padding: 12px; }
+  .lucent-topbar { border-radius: 18px; flex-wrap: wrap; }
+  .lucent-pill-scroll { order: 3; width: 100%; flex-basis: 100%; }
+}

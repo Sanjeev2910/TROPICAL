@@ -112,3 +112,29 @@ export function HelpSupport() {
     </div>
   );
 }
+export function Profile({ user, onSaveUser, onNotify }) {
+  const [name, setName] = useState(user?.name || "Himanshu");
+  const [email, setEmail] = useState(user?.email || "host@college.edu");
+  const [bio, setBio] = useState("Loves coding, filter coffee, and clean tech gadgets.");
+  const box = { padding: "18px 20px", borderRadius: "16px", background: "rgba(12,35,27,0.88)", border: "1px solid rgba(255,255,255,0.09)", color: "#ecf7f1", display: "grid", gap: "14px", maxWidth: "560px" };
+  const inp = { display: "block", width: "100%", marginTop: "6px", padding: "10px 12px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.15)", background: "rgba(6,19,14,0.9)", color: "#ecf7f1" };
+  const btn = { padding: "9px 16px", borderRadius: "10px", border: "none", background: "linear-gradient(135deg, #f6c95e, #d4a135)", color: "#0b241b", fontWeight: 700, cursor: "pointer" };
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim()) return;
+    if (onSaveUser) onSaveUser({ name: name.trim(), email: email.trim() });
+    if (onNotify) onNotify("Profile preferences updated!");
+  };
+  return (
+    <section>
+      <h1 style={{ margin: "0 0 6px", fontSize: "24px", color: "#f6c95e" }}>My Profile</h1>
+      <p style={{ margin: "0 0 18px", fontSize: "13px", color: "#b6d4c6" }}>Apna account name, email aur gifting preferences manage karo.</p>
+      <form onSubmit={handleSubmit} style={box}>
+        <label style={{ fontSize: "13px" }}>Display Name<input value={name} onChange={(e) => setName(e.target.value)} style={inp} /></label>
+        <label style={{ fontSize: "13px" }}>Email Address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inp} /></label>
+        <label style={{ fontSize: "13px" }}>Quick Bio / Gift Hint<textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} style={inp} /></label>
+        <div><button type="submit" style={btn}>Save Profile</button></div>
+      </form>
+    </section>
+  );
+}
