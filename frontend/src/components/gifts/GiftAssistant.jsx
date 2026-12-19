@@ -341,7 +341,21 @@ function buildRecommendations({ query, budget, receiverName, occasion, dislikes,
   const bestBudget = [...finalItems].sort((a, b) => a.sortLow - b.sortLow)[0] || null;
   const bestPersonalized = finalItems[2] || finalItems[1] || finalItems[0] || null;
 
-  const cardMessage = `Wishing you a warm and joyful ${occasion || "Secret Santa"}! Picked this with your vibe in mind — hope it brings a smile to your day.`;
+  const CARD_QUOTES = {
+  girlfriend: "Some gifts fade with time, but the thought behind them stays forever — may this little surprise remind you how deeply you're appreciated every single day.",
+  boyfriend: "Here's to the laughter, the quiet moments, and every adventure ahead — hope this gift brings a well-deserved smile to your day.",
+  mom: "No gift could ever match the warmth and love you give so effortlessly, yet I hope this small gesture brings a bright smile to your heart.",
+  dad: "For your quiet strength, endless guidance, and unwavering care — thank you for always being our steady anchor.",
+  tech: "Built for curiosity and late-night breakthroughs — may this spark your next great idea and make every day run a little smoother.",
+  music: "Where words pause, music speaks — wishing you melodies that lift your spirit and moments worth putting on repeat.",
+  art: "May your days stay full of bold colors, fresh inspiration, and the quiet joy of creating something uniquely yours.",
+  fitness: "Every small step counts, every effort builds strength — keep chasing your goals with the same unstoppable energy.",
+  books: "May every page open a new world, spark quiet wonder, and bring cozy warmth to your favorite corner.",
+  coffee: "May your mornings stay warm, your brew stay rich, and every pause in your day feel like a little comfort.",
+  friend: "Good company makes ordinary days unforgettable — thankful for every laugh, late talk, and shared memory along the way.",
+};
+const primaryTopic = hits[0]?.key || "friend";
+const cardMessage = CARD_QUOTES[primaryTopic] || "A thoughtful gift is just a small way of saying you matter — wishing you warmth, joy, and bright moments ahead.";
 
   return {
     topicLabel,
@@ -365,7 +379,7 @@ export default function GiftAssistant({ initialBudget = 1000, initialReceiver = 
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Hi! I'm your AI Gift Ranking Agent. Tell me who you're gifting (girlfriend, mom, dad, boyfriend, friend, tech, music, art, coffee, fitness, books) and your exact ₹ budget — I'll return 18 ranked picks with estimated ranges and Amazon.in links!",
+      text: "Share who you're celebrating, what they love, and your budget — I'll curate thoughtful gift ideas paired with a heartfelt card note.",
     },
   ]);
   const [latestResult, setLatestResult] = useState(null);
@@ -421,7 +435,7 @@ export default function GiftAssistant({ initialBudget = 1000, initialReceiver = 
     setMessages([
       {
         role: "assistant",
-        text: "Fresh chat started! Enter any amount and topic (like '1000 for gf', '2500 tech', or just '1500') for 18 ranked gift ideas.",
+        text: "Ready for a fresh pick. Tell me who this gift is for, their interests, and your budget — let's find something truly memorable.",
       },
     ]);
   };
@@ -529,13 +543,19 @@ export default function GiftAssistant({ initialBudget = 1000, initialReceiver = 
         ))}
       </div>
 
-      {/* Quick Prompts */}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        {quickChips.map((chip) => (
-          <button key={chip} type="button" className="btn btn-ghost btn-sm" onClick={() => runQuery(chip)}>
-            {chip}
-          </button>
-        ))}
+      {/* Tasteful Tagline */}
+      <div
+        style={{
+          padding: "10px 14px",
+          borderRadius: "12px",
+          borderLeft: "3px solid #f6c95e",
+          background: "rgba(246, 201, 94, 0.08)",
+          color: "#e6efe9",
+          fontSize: "0.88rem",
+          fontStyle: "italic",
+        }}
+      >
+        “The best gifts aren’t measured by their price tag — they’re remembered for the feeling they carry.”
       </div>
 
       {/* Ranked Table */}
@@ -618,9 +638,32 @@ export default function GiftAssistant({ initialBudget = 1000, initialReceiver = 
             )}
           </div>
 
-          <p style={{ fontSize: "0.82rem", color: "#d7e6df", marginTop: "12px", marginBottom: "6px" }}>
-            <strong>Card Note:</strong> {latestResult.cardMessage}
-          </p>
+          <div
+            style={{
+              marginTop: "16px",
+              padding: "14px 16px",
+              borderRadius: "14px",
+              border: "1px solid rgba(246, 201, 94, 0.38)",
+              background: "linear-gradient(135deg, rgba(246, 201, 94, 0.12), rgba(8, 24, 19, 0.65))",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+              <span style={{ fontSize: "0.76rem", color: "#f6c95e", fontWeight: 700, letterSpacing: "0.06em" }}>
+                CARD MESSAGE
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => navigator.clipboard?.writeText(latestResult.cardMessage)}
+                style={{ padding: "4px 10px", fontSize: "0.76rem" }}
+              >
+                Copy Quote
+              </button>
+            </div>
+            <p style={{ margin: 0, fontSize: "0.94rem", lineHeight: 1.55, fontStyle: "italic", color: "#f4f7f5" }}>
+              “{latestResult.cardMessage}”
+            </p>
+          </div>
           <p style={{ fontSize: "0.76rem", color: "var(--muted)", margin: 0 }}>
             Prices are <strong>estimated ranges only</strong> — always verify live prices on Amazon.in.
           </p>
@@ -638,7 +681,7 @@ export default function GiftAssistant({ initialBudget = 1000, initialReceiver = 
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Try: 1000 for gf, 1500 tech, 2500 dad, or just 900 random..."
+          placeholder="Describe who you are gifting, what they love, and your budget..."
           style={{
             flex: "1 1 220px",
             minWidth: 0,
