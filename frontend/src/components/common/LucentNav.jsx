@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+﻿import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playUiTone } from "../../utils/uiSound";
 
 const NAV_TABS = [
@@ -45,12 +45,25 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
   const pillRef = useRef(null);
   const itemRefs = useRef({});
   const prevClipRef = useRef(null);
+  const menuRef = useRef(null);
   const [animating, setAnimating] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const go = (id, type = "tab") => {
     playUiTone(type);
+    setMenuOpen(false);
     onNavigate(id);
   };
+
+  useEffect(() => {
+    const closeOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", closeOutside);
+    return () => document.removeEventListener("mousedown", closeOutside);
+  }, []);
 
   useLayoutEffect(() => {
     const box = trackRef.current;
@@ -99,24 +112,16 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
       setAnimating(false);
     };
     prevClipRef.current = nextClip;
-
-    // Keep active pill visible on narrow screens
     target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }, [page]);
 
-  const iconButtons = [
-    { id: "notifications", label: "Notifications", icon: "bell" },
-    { id: "help", label: "Help", icon: "help" },
-    { id: "settings", label: "Settings", icon: "settings" },
-    { id: "profile", label: "Profile", icon: "user" },
-    ...(isAdmin ? [{ id: "admin", label: "Admin", icon: "shield" }] : []),
-  ];
+  const profileActive = page === "profile" || page === "settings" || page === "help";
 
   return (
     <header className="lucent-topbar">
-      <button className="lucent-brand" onClick={() => go("home", "icon")} title="Back to Home">
-        <span className="lucent-brand-dot">🏠</span>
-        <span>Home</span>
+      <button className="lucent-brand" onClick={() => go("home", "icon")} title="Back to Landing">
+        <span className="lucent-brand-dot">🎄</span>
+        <span>Secret Santa</span>
       </button>
 
       <nav className="lucent-pill-scroll" aria-label="Primary navigation">
@@ -126,20 +131,17 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
             className={`lucent-sliding-pill ${animating ? "is-stretching" : ""}`}
             aria-hidden="true"
           />
-          {NAV_TABS.map((tab) => {
-            const active = page === tab.id;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => { itemRefs.current[tab.id] = el; }}
-                className={`lucent-tab ${active ? "is-active" : ""}`}
-                onClick={() => go(tab.id, "tab")}
-              >
-                <Icon name={tab.icon} size={15} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+          {NAV_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              ref={(el) => { itemRefs.current[tab.id] = el; }}
+              className={`lucent-tab ${page === tab.id ? "is-active" : ""}`}
+              onClick={() => go(tab.id, "tab")}
+            >
+              <Icon name={tab.icon} size={15} />
+              <span>{tab.label}</span>
+            </button>
+          ))}
         </div>
       </nav>
 
@@ -152,24 +154,54 @@ export default function LucentNav({ page, onNavigate, isAdmin, user, muted, onTo
           <Icon name={muted ? "volOff" : "volOn"} size={16} />
         </button>
 
-        {iconButtons.map((b) => (
-          <button
-            key={b.id}
-            className={`lucent-icon-btn ${page === b.id ? "is-active" : ""}`}
-            onClick={() => go(b.id, "icon")}
-            title={b.label}
-          >
-            <Icon name={b.icon} size={16} />
-          </button>
-        ))}
-
         <button
-          className="lucent-avatar-btn"
-          onClick={() => go("profile", "icon")}
-          title={user?.name || "Profile"}
+          className={`lucent-icon-btn ${page === "notifications" ? "is-active" : ""}`}
+          onClick={() => go("notifications", "icon")}
+          title="Notifications"
         >
-          {(user?.name || "H").charAt(0).toUpperCase()}
+          <Icon name="bell" size={16} />
         </button>
+
+        {isAdmin && (
+          <button
+            className={`lucent-icon-btn ${page === "admin" ? "is-active" : ""}`}
+            onClick={() => go("admin", "icon")}
+            title="Admin Dashboard"
+          >
+            <Icon name="shield" size={16} />
+          </button>
+        )}
+
+        <div className="lucent-profile-wrap" ref={menuRef}>
+          <button
+            className={`lucent-avatar-btn ${profileActive || menuOpen ? "is-active" : ""}`}
+            onClick={() => { playUiTone("icon"); setMenuOpen((o) => !o); }}
+            title="Profile, Settings & Help"
+          >
+            {(user?.name || "H").charAt(0).toUpperCase()}
+          </button>
+
+          {menuOpen && (
+            <div className="lucent-profile-menu" role="menu">
+              <div className="lucent-menu-head">
+                <strong>{user?.name || "Himanshu"}</strong>
+                <span>{user?.email || "host@college.edu"}</span>
+              </div>
+              <button className={`lucent-menu-item ${page === "profile" ? "is-active" : ""}`} onClick={() => go("profile", "icon")}>
+                <Icon name="user" size={15} />
+                <span>My Profile</span>
+              </button>
+              <button className={`lucent-menu-item ${page === "settings" ? "is-active" : ""}`} onClick={() => go("settings", "icon")}>
+                <Icon name="settings" size={15} />
+                <span>Settings</span>
+              </button>
+              <button className={`lucent-menu-item ${page === "help" ? "is-active" : ""}`} onClick={() => go("help", "icon")}>
+                <Icon name="help" size={15} />
+                <span>Help & Support</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
