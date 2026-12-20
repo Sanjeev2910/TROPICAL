@@ -78,7 +78,7 @@ export default function App() {
     }
   })();
 
-  const [page, setPage] = useState("overview");
+  const [page, setPage] = useState("home");
   const [user, setUser] = useState(
     saved?.user || getCurrentUser() || { name: "Himanshu", email: "host@college.edu" }
   );
