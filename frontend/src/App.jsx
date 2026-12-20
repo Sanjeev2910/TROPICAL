@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, isApiConfigured } from "./services/api";
 import {
+  getAuthToken,
   getCurrentUser,
   isCognitoConfigured,
   registerWithCognito,
@@ -163,7 +164,8 @@ export default function App() {
   };
 
   const handleJoinGroup = async (inviteCode) => {
-    if (isApiConfigured) {
+    const isDemoCode = inviteCode === (group.inviteCode || "SNOW26").toUpperCase();
+    if (isApiConfigured && getAuthToken() && !isDemoCode) {
       try {
         const res = await api.joinGroup({
           invite_code: inviteCode,
@@ -188,11 +190,11 @@ export default function App() {
       }
     }
 
-    if (inviteCode === (group.inviteCode || "SNOW26").toUpperCase()) {
+    if (isDemoCode) {
       navigateTo("groups");
       notify(`Opened ${group.name} (${inviteCode})!`, true);
     } else {
-      notify(`Invite code "${inviteCode}" not found in local mode.`);
+      notify(`Invite code "${inviteCode}" not found.`);
     }
   };
 
@@ -242,7 +244,9 @@ export default function App() {
     }
 
     // Late dropout AFTER draw: repair pairings WITHOUT revealing assignments!
-    if (isApiConfigured) {
+    const isRemoteGroup =
+      isApiConfigured && getAuthToken() && group.group_id && group.group_id !== "grp-elf-2026";
+    if (isRemoteGroup) {
       try {
         const res = await api.handleDropout(group.group_id, name);
         setMembers(remaining);
@@ -253,13 +257,12 @@ export default function App() {
           // Keep current state if caller match isn't accessible
         }
         notify(
-          `${name} dropped out (${res.strategy}) — ${res.reassigned_count} reassigned, ${res.unchanged_count} unchanged (no matches revealed!).`,
+          `${name} dropped out (${res.strategy.replace("_", " ")}) — ${res.reassigned_count} reassigned, ${res.unchanged_count} unchanged (matches stay secret!).`,
           true
         );
         return;
-      } catch (err) {
-        notify(err.message);
-        return;
+      } catch {
+        // Fall back to local repair when group/members exist only in local state
       }
     }
 
@@ -285,16 +288,17 @@ export default function App() {
   };
 
   const handleDraw = async () => {
-    if (isApiConfigured) {
+    const isRemoteGroup =
+      isApiConfigured && getAuthToken() && group.group_id && group.group_id !== "grp-elf-2026";
+    if (isRemoteGroup) {
       try {
         await api.runDraw(group.group_id);
         const match = await api.getMyMatch(group.group_id);
         setPairings({ [currentMember?.name || user.name]: match.receiver_name });
         notify("Secret Santa draw completed!", true);
         return;
-      } catch (err) {
-        notify(err.message);
-        return;
+      } catch {
+        // Fall back to local solver when group/members exist only in browser state
       }
     }
 
