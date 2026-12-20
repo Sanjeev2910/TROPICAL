@@ -345,6 +345,7 @@ export default function App() {
       const res = await signInWithCognito({ name, email, password });
       setUser(res.user);
       setShowAuth(false);
+      if (page === "home") navigateTo("overview");
       notify(
         res.mode === "cognito"
           ? `Signed in via Cognito as ${res.user.name}`
@@ -376,6 +377,7 @@ export default function App() {
         ];
       });
       setShowAuth(false);
+      if (page === "home") navigateTo("overview");
       notify(`Account created for ${nextUser.name}!`, true);
     } catch (err) {
       notify(err.message || "Registration failed");
