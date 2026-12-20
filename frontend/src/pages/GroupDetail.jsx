@@ -81,7 +81,15 @@ export default function GroupDetail({ group, members = [], pairings = null, isAd
                 <div><strong>{m.name}</strong> <span style={{ fontSize: "11px", color: "#f6c95e" }}>({m.role})</span><div style={{ fontSize: "11.5px", color: "#9ec4b2" }}>{m.note || "No hint yet"}</div></div>
                 <div style={{ display: "flex", gap: "6px" }}>
                   {canManageRoles && m.role !== "ADMIN" && <button style={s.btnGhost} onClick={() => onToggleCoAdmin && onToggleCoAdmin(m.name)}>{m.role === "CO_ADMIN" ? "Remove Co-Admin" : "Make Co-Admin"}</button>}
-                  {isAdmin && m.role !== "ADMIN" && <button style={{ ...s.btnGhost, color: "#fca5a5", borderColor: "rgba(239,68,68,0.4)" }} onClick={() => onRemoveMember && onRemoveMember(m.name)}>Remove</button>}
+                  {canManageRoles && m.role !== "ADMIN" && (
+                    <button
+                      style={{ ...s.btnGhost, color: "#fca5a5", borderColor: "rgba(239,68,68,0.4)" }}
+                      onClick={() => onRemoveMember && onRemoveMember(m.name)}
+                      title={pairings ? "Handle late dropout without revealing matches" : "Remove member"}
+                    >
+                      {pairings ? "Dropout" : "Remove"}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
