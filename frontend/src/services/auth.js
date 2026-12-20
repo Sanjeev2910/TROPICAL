@@ -1,6 +1,7 @@
-// Amazon Cognito + AWS Amplify Auth helper.
-// Uses real Cognito when VITE_USER_POOL_ID and VITE_USER_POOL_CLIENT_ID are configured,
-// and falls back seamlessly to local demo mode otherwise.
+// Unified Auth helper supporting:
+// 1. Amazon Cognito (when VITE_USER_POOL_ID & VITE_USER_POOL_CLIENT_ID are set)
+// 2. Vercel Serverless JWT Auth (/api/auth/* on production builds)
+// 3. Local demo mode (during local `vite dev`)
 import { Amplify } from "aws-amplify";
 import {
   confirmSignUp as amplifyConfirmSignUp,
@@ -15,8 +16,11 @@ const TOKEN_KEY = "sss_auth_token";
 
 const USER_POOL_ID = import.meta.env.VITE_USER_POOL_ID || "";
 const USER_POOL_CLIENT_ID = import.meta.env.VITE_USER_POOL_CLIENT_ID || "";
+const EXPLICIT_API = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 export const isCognitoConfigured = Boolean(USER_POOL_ID && USER_POOL_CLIENT_ID);
+const useVercelJwtAuth = !isCognitoConfigured && (Boolean(EXPLICIT_API) || import.meta.env.PROD);
+const API_BASE = EXPLICIT_API || (import.meta.env.PROD ? "/api" : "");
 
 if (isCognitoConfigured) {
   Amplify.configure({
@@ -66,41 +70,82 @@ export function signInLocal(name, email) {
 }
 
 export async function signInWithCognito({ name, email, password }) {
-  if (!isCognitoConfigured) {
-    return { user: signInLocal(name || email.split("@")[0], email), mode: "local" };
+  if (isCognitoConfigured) {
+    await amplifySignIn({ username: email, password });
+    const session = await fetchAuthSession();
+    const idToken = session.tokens?.idToken?.toString() || "";
+    const claims = session.tokens?.idToken?.payload || {};
+    const user = {
+      id: claims.sub || email,
+      email: claims.email || email,
+      name: name || claims.name || email.split("@")[0],
+    };
+    setAuthSession({ user, idToken });
+    return { user, idToken, mode: "cognito" };
   }
-  await amplifySignIn({ username: email, password });
-  const session = await fetchAuthSession();
-  const idToken = session.tokens?.idToken?.toString() || "";
-  const claims = session.tokens?.idToken?.payload || {};
-  const user = {
-    id: claims.sub || email,
-    email: claims.email || email,
-    name: name || claims.name || email.split("@")[0],
-  };
-  setAuthSession({ user, idToken });
-  return { user, idToken, mode: "cognito" };
+
+  if (useVercelJwtAuth && password) {
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAuthSession({ user: data.user, idToken: data.idToken });
+        return { user: data.user, idToken: data.idToken, mode: "vercel" };
+      }
+    } catch {
+      // Fall back to local demo session if backend is unreachable
+    }
+  }
+
+  return { user: signInLocal(name || email.split("@")[0], email), mode: "local" };
 }
 
 export async function registerWithCognito({ name, email, password }) {
-  if (!isCognitoConfigured) {
+  if (isCognitoConfigured) {
+    const result = await amplifySignUp({
+      username: email,
+      password,
+      options: {
+        userAttributes: { email, name },
+      },
+    });
     return {
-      user: signInLocal(name, email),
-      needsConfirmation: false,
-      mode: "local",
+      needsConfirmation: !result.isSignUpComplete,
+      nextStep: result.nextStep,
+      mode: "cognito",
     };
   }
-  const result = await amplifySignUp({
-    username: email,
-    password,
-    options: {
-      userAttributes: { email, name },
-    },
-  });
+
+  if (useVercelJwtAuth && password && password.length >= 6) {
+    try {
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAuthSession({ user: data.user, idToken: data.idToken });
+        return {
+          user: data.user,
+          idToken: data.idToken,
+          needsConfirmation: false,
+          mode: "vercel",
+        };
+      }
+    } catch {
+      // Fall back to local session if backend is unreachable
+    }
+  }
+
   return {
-    needsConfirmation: !result.isSignUpComplete,
-    nextStep: result.nextStep,
-    mode: "cognito",
+    user: signInLocal(name, email),
+    needsConfirmation: false,
+    mode: "local",
   };
 }
 

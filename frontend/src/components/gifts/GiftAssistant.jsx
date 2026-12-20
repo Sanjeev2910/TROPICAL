@@ -360,8 +360,12 @@ export default function GiftAssistant({
           engine = "AWS Strands Agents";
         } else if (data.engine === "amazon-bedrock") {
           engine = "Amazon Bedrock (Nova Lite)";
+        } else if (data.engine === "gemini-ai") {
+          engine = "Google Gemini AI";
+        } else if (data.engine === "openai-ai") {
+          engine = "OpenAI Gift Agent";
         } else {
-          engine = "AWS Lambda Smart Ranker";
+          engine = "Smart Gift Ranker API";
         }
         if (Array.isArray(data.ranked_recommendations) && data.ranked_recommendations.length > 0) {
           analysis = {

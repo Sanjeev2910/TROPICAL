@@ -1,12 +1,16 @@
 import { getAuthToken } from "./auth";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const EXPLICIT_API = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+// On Vercel production builds, automatically use same-origin /api serverless functions.
+// During local `vite dev`, stay in local demo mode unless VITE_API_URL is configured.
+const API_BASE = EXPLICIT_API || (import.meta.env.PROD ? "/api" : "");
 
 export const isApiConfigured = Boolean(API_BASE);
+export const apiBaseUrl = API_BASE;
 
 async function request(path, options = {}) {
   if (!API_BASE) {
-    throw new Error("VITE_API_URL not configured — running in local mode.");
+    throw new Error("API not configured — running in local mode.");
   }
 
   const token = getAuthToken();
@@ -35,6 +39,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  health: () => request("/health"),
+  authRegister: (body) =>
+    request("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+  authLogin: (body) =>
+    request("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   createGroup: (body) =>
     request("/groups", { method: "POST", body: JSON.stringify(body) }),
   joinGroup: (body) =>
