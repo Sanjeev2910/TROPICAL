@@ -15,15 +15,65 @@ const FAQS = [
   },
   {
     q: "How does the AI Gift Assistant work?",
-    a: "It analyzes your match's wishlist, hobbies, dislikes, already-owned items, and ₹ budget (powered by AWS Strands Agents) to suggest thoughtful gifts.",
+    a: "It analyzes your match's wishlist, hobbies, dislikes, already-owned items, and ₹ budget (powered by AWS Strands Agents) to suggest thoughtful gifts with Amazon.in links.",
   },
 ];
 
+const TEAM = [
+  {
+    initials: "HK",
+    name: "Himanshu Kumar",
+    role: "Frontend & UI/UX",
+    note: "Built the responsive emerald glass interface, interactive dashboard, Secret Santa reveal flow, and mobile layout.",
+  },
+  {
+    initials: "SS",
+    name: "Sanjeev Kumar Singh",
+    role: "Backend & AWS Serverless",
+    note: "Architected the Python 3.13 AWS Lambda backend, DynamoDB schema, SAM template, and Bedrock / Strands AI Gift Ranker.",
+  },
+];
+
+const AI_PREVIEW_IDEAS = [
+  {
+    title: "Ceramic Coffee Mug & Coaster Set",
+    range: "Est. ₹350 – ₹750 (verify live on Amazon.in)",
+    query: "ceramic coffee mug coaster gift set",
+  },
+  {
+    title: "Warm Scented Soy Candle",
+    range: "Est. ₹300 – ₹650 (verify live on Amazon.in)",
+    query: "scented soy candle gift",
+  },
+  {
+    title: "Minimalist Desk Organizer",
+    range: "Est. ₹450 – ₹950 (verify live on Amazon.in)",
+    query: "minimalist desk organizer",
+  },
+];
+
+const TABS = [
+  { id: "features", label: "Everything You Need" },
+  { id: "ai", label: "AI Gift Preview" },
+  { id: "team", label: "Team" },
+  { id: "faq", label: "FAQ" },
+];
+
 export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLogin, onSignUp }) {
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("features");
   const [openFaq, setOpenFaq] = useState(0);
 
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const openSectionTab = (tabId) => {
+    setActiveTab(tabId);
+    setExploreOpen(true);
+    setTimeout(() => {
+      document.getElementById("explore-more")?.scrollIntoView({ behavior: "smooth" });
+    }, 60);
   };
 
   return (
@@ -31,17 +81,17 @@ export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLo
       {/* 1. Landing Navbar */}
       <header className="landing-nav">
         <div className="brand">
-          <span>🎄</span>
+          <span>{"\uD83C\uDF84"}</span>
           <span>SecretSanta</span>
         </div>
         <div className="landing-nav-links">
           <button className="nav-btn" onClick={() => scrollTo("how-it-works")}>
             How it works
           </button>
-          <button className="nav-btn" onClick={() => scrollTo("features")}>
+          <button className="nav-btn" onClick={() => openSectionTab("features")}>
             Features
           </button>
-          <button className="nav-btn" onClick={() => scrollTo("faq")}>
+          <button className="nav-btn" onClick={() => openSectionTab("faq")}>
             FAQ
           </button>
         </div>
@@ -55,26 +105,26 @@ export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLo
         </div>
       </header>
 
-      {/* 2 & 3. Split Hero Section (l.jpeg inspired) */}
+      {/* 2. Split Hero Section */}
       <section className="split-hero">
         <div className="hero-left">
-          <div className="pill-badge">✨ WeMakeDevs × AWS Winter Hacks</div>
+          <div className="pill-badge">{"\u2728"} WeMakeDevs {"\u00D7"} AWS Winter Hacks</div>
           <h1 className="landing-title">Make Gifting Magical.</h1>
           <p className="landing-subtitle">
             Plan effortless Secret Santa exchanges with smart no-conflict pairing,
-            QR invites, advanced wishlists in ₹, and personalized AI gift ideas.
+            QR invites, advanced wishlists in {"\u20B9"}, and personalized AI gift ideas.
           </p>
 
           <div className="hero-cta-stack">
             <button className="btn btn-gold hero-main-btn" onClick={onCreateGroup}>
-              🎅 Create Your Secret Santa
+              {"\uD83C\uDF85"} Create Your Secret Santa
             </button>
             <div className="hero-cta-pair">
               <button className="btn btn-red" onClick={onCreateGroup}>
                 + Create a Group
               </button>
               <button className="btn btn-ghost" onClick={onJoinGroup}>
-                🎫 Join a Group
+                {"\uD83C\uDFAB"} Join a Group
               </button>
             </div>
           </div>
@@ -82,15 +132,15 @@ export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLo
 
         <div className="hero-right">
           <div className="festive-circle">
-            <div className="festive-bells">🔔</div>
-            <div className="festive-tree">🎄</div>
-            <div className="festive-santa">🎅</div>
-            <div className="festive-gift-float">🎁</div>
+            <div className="festive-bells">{"\uD83D\uDD14"}</div>
+            <div className="festive-tree">{"\uD83C\uDF84"}</div>
+            <div className="festive-santa">{"\uD83C\uDF85"}</div>
+            <div className="festive-gift-float">{"\uD83C\uDF81"}</div>
           </div>
         </div>
       </section>
 
-      {/* 4. How It Works — 3 Simple Steps */}
+      {/* 3. How It Works */}
       <section id="how-it-works" className="landing-section">
         <h2 className="section-heading">How It Works</h2>
         <p className="section-sub">Start your Secret Santa exchange in under 2 minutes.</p>
@@ -113,116 +163,246 @@ export default function LandingPage({ onCreateGroup, onJoinGroup, onOpenAI, onLo
         </div>
       </section>
 
-      {/* 5. Features Showcase */}
-      <section id="features" className="landing-section">
-        <h2 className="section-heading">Everything You Need</h2>
-        <p className="section-sub">Built for college hostels, friends, and office squads.</p>
-        <div className="showcase-grid">
-          <div className="emerald-card">
-            <div className="feature-icon">👑</div>
-            <h3>Smart Group Management</h3>
-            <p className="panel-sub">Private/public groups, QR invite sharing, budget ₹, exchange date, and Admin / Co-Admin roles.</p>
-          </div>
-          <div className="emerald-card">
-            <div className="feature-icon">📝</div>
-            <h3>Advanced Wishlist System</h3>
-            <p className="panel-sub">Product URLs, Must-Have / Surprise tags, likes, dislikes, colours, hobbies, and already-owned items.</p>
-          </div>
-          <div className="emerald-card">
-            <div className="feature-icon">🎉</div>
-            <h3>Interactive Gift Reveal</h3>
-            <p className="panel-sub">Animated gift box, countdown timer, canvas scratch-to-reveal foil, confetti burst, and privacy locks.</p>
-          </div>
-          <div className="emerald-card">
-            <div className="feature-icon">💬</div>
-            <h3>Anonymous Chat</h3>
-            <p className="panel-sub">Ask your match fun hint questions while keeping your Secret Santa identity completely hidden.</p>
-          </div>
+      {/* 4. Single Clickable Explore Drawer (Features, AI Preview, Team, FAQ) */}
+      <section id="explore-more" className="landing-section" style={{ paddingTop: "8px" }}>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <button
+            type="button"
+            onClick={() => setExploreOpen((prev) => !prev)}
+            style={{
+              width: "100%",
+              maxWidth: "560px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "14px 20px",
+              borderRadius: "999px",
+              border: "1px solid rgba(246, 201, 94, 0.45)",
+              background: "linear-gradient(135deg, rgba(22, 68, 52, 0.9), rgba(15, 44, 34, 0.95))",
+              color: "#f6c95e",
+              fontWeight: 600,
+              fontSize: "0.95rem",
+              cursor: "pointer",
+              boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+            }}
+          >
+            <span>Explore Features, AI Preview, Team &amp; FAQ</span>
+            <span style={{ fontSize: "1.1rem" }}>{exploreOpen ? "\u25B2" : "\u25BC"}</span>
+          </button>
         </div>
-      </section>
 
-      {/* 6. AI Gift Assistant Preview */}
-      <section className="landing-section">
-        <div className="ai-preview-box">
-          <div>
-            <div className="pill-badge">🤖 Powered by AWS Strands Agents</div>
-            <h2 className="section-heading" style={{ textAlign: "left" }}>
-              AI Gift Assistant Preview
-            </h2>
-            <p className="panel-sub" style={{ maxWidth: "460px" }}>
-              Stop guessing! Our AI scans your match&apos;s wishlist, hobbies, dislikes,
-              and already-owned list to suggest thoughtful gifts right inside your ₹ budget.
-            </p>
-            <button className="btn btn-gold" onClick={onOpenAI}>
-              Try AI Gift Assistant ✨
-            </button>
-          </div>
-
-          <div className="ai-preview-mock">
-            <div className="ai-bubble user" style={{ marginBottom: "10px", marginLeft: "auto", maxWidth: "85%" }}>
-              Find a cozy gift for Priya (loves chai &amp; art) under ₹500
-            </div>
-            <div className="ai-bubble ai" style={{ marginBottom: "10px" }}>
-              Here are 2 top picks skipping her already-owned items:
-            </div>
-            <div className="idea-card">
-              <div className="idea-title">Handcrafted Chai Kulhads (Set of 2)</div>
-              <span className="price-pill">~₹350</span>
-            </div>
-            <div className="idea-card" style={{ marginBottom: 0 }}>
-              <div className="idea-title">Hardcover Sketch Journal + Light</div>
-              <span className="price-pill">~₹480</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Testimonials */}
-      <section className="landing-section">
-        <h2 className="section-heading">Loved by Winter Squads</h2>
-        <div className="feature-grid">
-          <div className="emerald-card">
-            <p className="panel-sub">&ldquo;Zero confusion with paper chits! The QR invite and scratch reveal made our hostel party unforgettable.&rdquo;</p>
-            <strong style={{ display: "block", marginTop: "10px", color: "#fde68a" }}>— Aman K., Hostel Captain</strong>
-          </div>
-          <div className="emerald-card">
-            <p className="panel-sub">&ldquo;The Already Own list saved me from buying a duplicate mug. AI gift ideas under ₹500 were spot on!&rdquo;</p>
-            <strong style={{ display: "block", marginTop: "10px", color: "#fde68a" }}>— Priya S., Design Lead</strong>
-          </div>
-          <div className="emerald-card">
-            <p className="panel-sub">&ldquo;Exclusion rules actually worked on the first draw, and Admin/Co-Admin controls made organizing effortless.&rdquo;</p>
-            <strong style={{ display: "block", marginTop: "10px", color: "#fde68a" }}>— Sanjeev R., Team Organizer</strong>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. FAQ */}
-      <section id="faq" className="landing-section" style={{ maxWidth: "760px", margin: "0 auto" }}>
-        <h2 className="section-heading">Frequently Asked Questions</h2>
-        <div style={{ marginTop: "18px" }}>
-          {FAQS.map((item, idx) => (
+        {exploreOpen && (
+          <div
+            style={{
+              marginTop: "18px",
+              padding: "18px",
+              borderRadius: "20px",
+              border: "1px solid rgba(246, 201, 94, 0.22)",
+              background: "rgba(15, 44, 34, 0.72)",
+              backdropFilter: "blur(14px)",
+            }}
+          >
+            {/* Compact Tab Bar */}
             <div
-              key={item.q}
-              className="faq-item"
-              onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
+              style={{
+                display: "flex",
+                gap: "8px",
+                overflowX: "auto",
+                paddingBottom: "10px",
+                marginBottom: "16px",
+                WebkitOverflowScrolling: "touch",
+              }}
             >
-              <div className="faq-q">
-                <span>{item.q}</span>
-                <span>{openFaq === idx ? "−" : "+"}</span>
-              </div>
-              {openFaq === idx && <p className="faq-a">{item.a}</p>}
+              {TABS.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      flex: "0 0 auto",
+                      padding: "8px 16px",
+                      borderRadius: "999px",
+                      border: active ? "1px solid #f6c95e" : "1px solid rgba(255,255,255,0.16)",
+                      background: active ? "#f6c95e" : "rgba(8, 24, 19, 0.65)",
+                      color: active ? "#081813" : "#e8f3ee",
+                      fontWeight: 600,
+                      fontSize: "0.85rem",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* 9. Footer */}
-      <footer className="landing-footer">
-        <div className="brand">🎄 Secret Santa, Sorted</div>
-        <p className="panel-sub" style={{ marginBottom: 0 }}>
-          Built for WeMakeDevs × AWS Winter Hacks 2026 • Amplify, Cognito, Lambda, DynamoDB &amp; Strands Agents
-        </p>
-      </footer>
+            {/* Tab 1: Everything You Need */}
+            {activeTab === "features" && (
+              <div>
+                <h3 className="section-heading" style={{ fontSize: "1.35rem", marginBottom: "6px" }}>
+                  Everything You Need
+                </h3>
+                <p className="section-sub" style={{ marginBottom: "14px" }}>
+                  Built for college hostels, friends, and office squads.
+                </p>
+                <div className="showcase-grid">
+                  <div className="emerald-card">
+                    <div className="feature-icon">{"\uD83D\uDC51"}</div>
+                    <h3>Smart Group Management</h3>
+                    <p className="panel-sub">
+                      Private/public groups, QR invite sharing, budget in {"\u20B9"}, exchange date, and Admin / Co-Admin roles.
+                    </p>
+                  </div>
+                  <div className="emerald-card">
+                    <div className="feature-icon">{"\uD83D\uDCDD"}</div>
+                    <h3>Privacy-First Pairing</h3>
+                    <p className="panel-sub">
+                      Backtracking algorithm prevents self-matching and respects custom exclusions. Pairings stay private.
+                    </p>
+                  </div>
+                  <div className="emerald-card">
+                    <div className="feature-icon">{"\uD83C\uDF81"}</div>
+                    <h3>AI Gift Assistant</h3>
+                    <p className="panel-sub">
+                      Ranked gift suggestions tailored to hobbies, dislikes, and budget with direct Amazon.in search links.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: AI Gift Preview */}
+            {activeTab === "ai" && (
+              <div>
+                <h3 className="section-heading" style={{ fontSize: "1.35rem", marginBottom: "6px" }}>
+                  AI Gift Assistant Preview
+                </h3>
+                <p className="section-sub" style={{ marginBottom: "14px" }}>
+                  Sample suggestions powered by AWS Strands Agents. Prices are estimated ranges — always verify live on Amazon.in.
+                </p>
+                <div className="showcase-grid">
+                  {AI_PREVIEW_IDEAS.map((idea) => (
+                    <div className="emerald-card" key={idea.title}>
+                      <h3>{idea.title}</h3>
+                      <p className="panel-sub" style={{ marginBottom: "12px" }}>{idea.range}</p>
+                      <a
+                        className="btn btn-gold btn-sm"
+                        href={`https://www.amazon.in/s?k=${encodeURIComponent(idea.query)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Search on Amazon.in
+                      </a>
+                    </div>
+                  ))}
+                </div>
+                {onOpenAI && (
+                  <div style={{ marginTop: "14px", textAlign: "center" }}>
+                    <button className="btn btn-ghost btn-sm" onClick={onOpenAI}>
+                      Open Full AI Gift Assistant
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 3: Team (Himanshu & Sanjeev only) */}
+            {activeTab === "team" && (
+              <div>
+                <h3 className="section-heading" style={{ fontSize: "1.35rem", marginBottom: "6px" }}>
+                  Built by Our Team
+                </h3>
+                <p className="section-sub" style={{ marginBottom: "14px" }}>
+                  WeMakeDevs {"\u00D7"} AWS Winter Hacks
+                </p>
+                <div className="showcase-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+                  {TEAM.map((member) => (
+                    <div className="emerald-card" key={member.name}>
+                      <div
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          borderRadius: "50%",
+                          background: "#f6c95e",
+                          color: "#081813",
+                          display: "grid",
+                          placeItems: "center",
+                          fontWeight: 800,
+                          marginBottom: "10px",
+                        }}
+                      >
+                        {member.initials}
+                      </div>
+                      <h3 style={{ marginBottom: "4px" }}>{member.name}</h3>
+                      <p style={{ color: "#f6c95e", fontSize: "0.85rem", fontWeight: 600, marginBottom: "8px" }}>
+                        {member.role}
+                      </p>
+                      <p className="panel-sub">{member.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 4: FAQ */}
+            {activeTab === "faq" && (
+              <div>
+                <h3 className="section-heading" style={{ fontSize: "1.35rem", marginBottom: "12px" }}>
+                  Frequently Asked Questions
+                </h3>
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {FAQS.map((item, idx) => {
+                    const isOpen = openFaq === idx;
+                    return (
+                      <div
+                        key={item.q}
+                        style={{
+                          borderRadius: "14px",
+                          border: "1px solid rgba(255,255,255,0.14)",
+                          background: "rgba(8, 24, 19, 0.6)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                          style={{
+                            width: "100%",
+                            padding: "13px 16px",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "12px",
+                            textAlign: "left",
+                            background: "transparent",
+                            border: "none",
+                            color: "#f4f7f5",
+                            fontWeight: 600,
+                            fontSize: "0.93rem",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <span>{item.q}</span>
+                          <span style={{ color: "#f6c95e" }}>{isOpen ? "\u2212" : "+"}</span>
+                        </button>
+                        {isOpen && (
+                          <p style={{ padding: "0 16px 14px", margin: 0, color: "#cfe0d9", fontSize: "0.9rem", lineHeight: 1.5 }}>
+                            {item.a}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
